@@ -18,6 +18,7 @@ export function firebaseStore(cfg){const app=initializeApp(cfg),auth=getAuth(app
   async unpublish({id,...s}){const b=writeBatch(db);b.set(D('drafts',id),{...s,ok:false,edited:true,at:Date.now(),by:auth.currentUser.email});b.delete(D('songs',id));await b.commit()},
   deleteDraft:id=>deleteDoc(D('drafts',id)),
   setMember:(email,role,name)=>setDoc(D('members',email),{role,name}),removeMember:email=>deleteDoc(D('members',email)),
+  dropToken(){token=null},
   async drive(){if(!token||Date.now()>until){const p=new GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/drive.readonly');p.setCustomParameters({login_hint:auth.currentUser.email});
     const who=auth.currentUser.uid,r=await signInWithPopup(auth,p);if(r.user.uid!==who)throw Error('account');token=GoogleAuthProvider.credentialFromResult(r).accessToken;until=Date.now()+50*6e4}
    return google(token)}}}

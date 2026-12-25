@@ -60,11 +60,11 @@ function edit(){const D=sorted(drafts),N={};D.forEach(d=>N[stat(d)]=(N[stat(d)]|
  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filt=filt==b.dataset.f?'':b.dataset.f;edit()});
  $('new').onclick=async()=>{const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(await guard(()=>st.saveDraft({id,title:'新歌',en:'',artist:'',group:grp||'未分類',album:'',key:'C',bpm:'',time:'4/4',yt:'',src:'',mod:'',text:'#Verse\n[C]在這裡輸入歌詞',ok:false,edited:true,unsure:[]})))location.hash='d/'+id};
  if($('pub'))$('pub').onclick=async()=>{if(await sure(`把已核對的 ${ready.length} 首上架？成員會馬上看到。`,'上架')&&await guard(()=>st.publish(ready)))say(`${ready.length} 首已上架`)};
- $('im').onsubmit=async e=>{e.preventDefault();if(runImport.busy)return;runImport.busy=true;const link=$('lk').value,pr=t=>{imp=t;if($('pr'))$('pr').innerHTML=t};
+ $('im').onsubmit=async e=>{e.preventDefault();if(runImport.busy)return;runImport.busy=true;const link=$('lk').value;let back='';const pr=t=>{imp=t;if($('pr'))$('pr').innerHTML=t};
   try{const drive=await st.drive();pr('讀取資料夾…');const r=await runImport({drive,link,save:st.saveDraft,known:id=>{const d=drafts.find(x=>x.id==id);return d?{...d,draft:true}:songs.find(x=>x.id==id)},progress:p=>pr(p.stage=='list'?`找到 ${p.n} 個檔案…`:`已讀 ${p.n} / ${p.of} 首`)});
    pr([`新增 ${r.added} 首，更新 ${r.updated} 首，沒有變動 ${r.same} 首。`,r.ready&&`其中 ${r.ready} 首第一次匯入前已經對過原稿，可以直接上架。`,r.nochord&&`其中 ${r.nochord} 首沒有和弦。`,r.kept.length&&`你們改過所以沒有蓋掉：${r.kept.map(E).join('、')}。`,r.skip&&`「未編排譜」裡的 ${r.skip} 個檔案沒有匯入。`,r.other.length&&`不是 Google 文件，沒有匯入：${r.other.map(E).join('、')}。`,r.failed.length&&`沒讀到，再匯入一次就會補上：${r.failed.map(E).join('、')}。`].filter(Boolean).join('<br>'))}
-  catch(e){console.error(e);pr(e.message=='link'?'看不懂這個連結，請貼 Google 雲端的資料夾或文件連結。':e.message=='account'?'請選同一個 Google 帳號。':e.status==404||e.status==403?'這個帳號打不開這個資料夾，請確認有共用給你，而且已啟用 Drive API。':/popup/.test(e.code)?'Google 視窗被關掉了，請再按一次匯入。':'匯入沒有完成，請再試一次。')}
-  finally{runImport.busy=false;if(view=='edit')edit()}}}
+  catch(e){console.error(e);if(e.why=='scope')st.dropToken?.();back=link;pr(e.message=='link'?'看不懂這個連結，請貼 Google 雲端的資料夾或文件連結。':e.message=='account'?'請選同一個 Google 帳號。':e.why=='api'?'Google Drive API 還沒啟用。啟用後等幾分鐘再匯入。':e.why=='scope'?'沒有拿到讀取雲端的權限。請再按一次匯入，並在 Google 視窗勾選「查看雲端硬碟檔案」。':e.why=='share'?`${E(me.email)} 打不開這個連結，請確認資料夾有共用給這個帳號。`:e.status==403?'Google 拒絕讀取這個資料夾（403），請把這個畫面截圖。':/popup/.test(e.code)?'Google 視窗被關掉了，請再按一次匯入。':'匯入沒有完成，請再試一次。')}
+  finally{runImport.busy=false;if(view=='edit'){edit();if(back)$('lk').value=back}}}}
 
 function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d){app.innerHTML=head('找不到這首歌','可能已經上架或刪除。','#edit');return}work={...d,unsure:[...(d.unsure||[])],undo:[],dirty:false,raw:false,pick:null}}
  const w=work,F=[['title','歌名'],['en','英文歌名'],['group','團體'],['album','專輯'],['key','Key'],['bpm','BPM'],['time','拍號'],['yt','YouTube 連結']],swap=()=>issues(w).includes('Key 和 BPM 填反');

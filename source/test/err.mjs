@@ -1,0 +1,2 @@
+import {google} from '../src/drive.js';
+for(const [st,b,w] of [[403,'{"error":{"errors":[{"reason":"accessNotConfigured"}],"message":"Google Drive API has not been used in project 1 before or it is disabled"}}','api'],[403,'{"error":{"details":[{"reason":"ACCESS_TOKEN_SCOPE_INSUFFICIENT"}]}}','scope'],[404,'{"error":{"message":"File not found"}}','share']]){globalThis.fetch=async()=>new Response(b,{status:st});try{await google('t').list('https://drive.google.com/drive/folders/'+'a'.repeat(30))}catch(e){console.log(w,e.why==w)}}

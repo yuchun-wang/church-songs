@@ -5,7 +5,8 @@ const API='https://www.googleapis.com/drive/v3/files',ALL='supportsAllDrives=tru
 export const idOf=u=>(u.match(/\/(?:folders|d)\/([\w-]{15,})/)||u.match(/[?&]id=([\w-]{15,})/)||u.match(/^([\w-]{15,})$/)||[])[1];
 const call=async(url,tok)=>{for(let a=0;;a++){const r=await fetch(url,{headers:{Authorization:'Bearer '+tok}});if(r.ok)return r;
   if((r.status==429||r.status>=500||r.status==403&&/rate/i.test(await r.clone().text()))&&a<5){await new Promise(y=>setTimeout(y,800*2**a));continue}
-  throw Object.assign(Error('drive '+r.status),{status:r.status})}};
+  const b=await r.text();
+  throw Object.assign(Error('drive '+r.status+' '+b.slice(0,300)),{status:r.status,why:/accessNotConfigured|SERVICE_DISABLED|has not been used in project/.test(b)?'api':/insufficient|SCOPE/i.test(b)||r.status==401?'scope':r.status==404?'share':''})}};
 export const google=tok=>({
  async list(link,note){const root=idOf(link);if(!root)throw Error('link');const F='id,name,mimeType,modifiedTime,shortcutDetails,parents';
   const top=await (await call(`${API}/${root}?fields=${F}&supportsAllDrives=true`,tok)).json(),out=[],seen=new Set;
