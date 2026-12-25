@@ -26,11 +26,11 @@ export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[];let x=0,end=-9;const
    else if(ch)put(ch,i);
    i+=Math.max(1,[...ch].length)}
   return {g:out,w:Math.max(x,end)}}
-function row(o,n,k,ed){const {g}=lay(o,n,k,cw,tw,ed);let h='';
+function row(o,n,k,ed,mark){const {g}=lay(o,n,k,cw,tw,ed);let h='';
   for(const s of g){const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
    if(!s.c){h+=ed&&s.ch.trim()?`<span class="c"${at}>${E(s.ch)}</span>`:E(s.ch);continue}
-   h+=`<span class="c${s.ch?'':' s'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.w.toFixed(2)}em`}"><i${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
+   h+=`<span class="c${s.ch?'':' s'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.w.toFixed(2)}em`}"><i${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:mark?.has(o.i+':'+s.q)?' class="un"':''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
   if(ed)h+=`<span class="c end" data-l="${o.i}" data-p="${[...o.t].length}">＋</span>`;
   return `<div class="row">${h}</div>`}
-export function sheet(song,n,ed){const k=keyOf(song.key,n);
-  return parse(song.text).map(s=>`<section>${s.n?`<h2>${E(s.n)}</h2>`:''}`+s.l.map(l=>l.b?`<div class="bars">${l.b.map(b=>`<span>${E(tr(b,n,k))}</span>`).join('')}</div>`:l.c||ed?row({c:[],...l},n,k,ed):`<p class="t">${E(l.t)}</p>`).join('')+'</section>').join('')}
+export function sheet(song,n,ed,mark){const k=keyOf(song.key,n);
+  return parse(song.text).map(s=>`<section>${s.n?`<h2>${E(s.n)}</h2>`:''}`+s.l.map(l=>l.b?`<div class="bars">${l.b.map(b=>`<span>${E(tr(b,n,k))}</span>`).join('')}</div>`:l.c||ed?row({c:[],...l},n,k,ed,mark):`<p class="t">${E(l.t)}</p>`).join('')+'</section>').join('')}

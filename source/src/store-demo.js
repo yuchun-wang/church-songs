@@ -1,7 +1,7 @@
 // Trial mode: nothing leaves the browser. The songs below were written for this demo.
 const T=(title,en,key,bpm,group,album,text)=>({title,en,artist:'試用範例',key,bpm,time:'4/4',group,album,yt:'',text});
 const A=[
- {id:'demo-1',...T('清晨的光','Morning Light','G','72','試用樂團','第一張專輯','#Intro\n| G - - - | C - - - |\n#Verse\n[G]窗外的天色[C]慢慢亮了  [G]我把昨天[D]輕輕放下\n[Em]新的一天[C]從安靜開始  [Am]心裡只有[D]感謝\n#Chorus\n[G]清晨的光[D/F#]照進來  [Em]照在每個[C]角落\n[G]我抬起頭[D]向前走  [C]不再害[D]怕[G]')},
+ {id:'demo-1',unsure:['3:1'],...T('清晨的光','Morning Light','G','72','試用樂團','第一張專輯','#Intro\n| G - - - | C - - - |\n#Verse\n[G]窗外的天色[C]慢慢亮了  [G]我把昨天[D]輕輕放下\n[Em]新的一天[C]從安靜開始  [Am]心裡只有[D]感謝\n#Chorus\n[G]清晨的光[D/F#]照進來  [Em]照在每個[C]角落\n[G]我抬起頭[D]向前走  [C]不再害[D]怕[G]')},
  {id:'demo-2',...T('同坐一桌','One Table','D','96','試用樂團','第一張專輯','#Verse\n[D]遠方來的[A/C#]朋友  [Bm]請進來坐[G]下\n[D]桌上有熱[A]湯  也有[G]說不完的[A]話\n#Chorus\n我們[D]同坐一[F#m]桌  [G]分享一塊[A]餅\n[D]笑聲留在[Bm]屋裡  [Em]彼此[A]記[D]念')}];
 const dw=.278*12,doc=(head,rows)=>'<style>.c1{font-weight:700;font-size:12pt;font-family:"Arial"}.c2{font-weight:400;font-size:12.5pt;font-family:"Roboto"}</style>'+head.map(h=>`<p><span>${h}</span></p>`).join('')+rows.map(r=>{
   if(!/\[/.test(r))return `<p><span class="c2">${r}</span></p>`;let x=0,cx=0,c='',t='';for(const m of r.matchAll(/\[([^\]]+)\]|(.)/gu)){if(m[1]){while(cx+dw/2<x){c+=' ';cx+=dw}c+=m[1];cx+=m[1].length*7.4}else{t+=m[2];x+=m[2]==' '?3.1:12.5}}
