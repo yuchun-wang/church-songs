@@ -1,20 +1,22 @@
 import {importHtml,issues} from './convert.js';
 import {checked} from './checked.js';
-const SKIP=/未編排/;
+const ROOT='譜',SKIP=/未編排/;
 const API='https://www.googleapis.com/drive/v3/files',ALL='supportsAllDrives=true&includeItemsFromAllDrives=true';
 export const idOf=u=>(u.match(/\/(?:folders|d)\/([\w-]{15,})/)||u.match(/[?&]id=([\w-]{15,})/)||u.match(/^([\w-]{15,})$/)||[])[1];
 const call=async(url,tok)=>{for(let a=0;;a++){const r=await fetch(url,{headers:{Authorization:'Bearer '+tok}});if(r.ok)return r;
   if((r.status==429||r.status>=500||r.status==403&&/rate/i.test(await r.clone().text()))&&a<5){await new Promise(y=>setTimeout(y,800*2**a));continue}
   throw Object.assign(Error('drive '+r.status),{status:r.status})}};
 export const google=tok=>({
- async list(link,note){const root=idOf(link);if(!root)throw Error('link');const F='id,name,mimeType,modifiedTime,shortcutDetails';
+ async list(link,note){const root=idOf(link);if(!root)throw Error('link');const F='id,name,mimeType,modifiedTime,shortcutDetails,parents';
   const top=await (await call(`${API}/${root}?fields=${F}&supportsAllDrives=true`,tok)).json(),out=[],seen=new Set;
   const walk=async(f,path)=>{let id=f.id,mt=f.mimeType;if(f.shortcutDetails){id=f.shortcutDetails.targetId;mt=f.shortcutDetails.targetMimeType}
    if(seen.has(id))return;seen.add(id);
    if(mt!='application/vnd.google-apps.folder'){out.push({id,name:f.name,path,doc:mt=='application/vnd.google-apps.document',mod:f.modifiedTime});note?.(out.length);return}
    let pg='';const kids=[];do{const j=await (await call(`${API}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&fields=nextPageToken,files(${F})&pageSize=1000&orderBy=name_natural&${ALL}${pg&&'&pageToken='+pg}`,tok)).json();kids.push(...j.files);pg=j.nextPageToken||''}while(pg);
    for(const c of kids)await walk(c,[...path,f.name])};
-  await walk(top,[]);return out},
+  // a link to one album still gets its 團體: climb to the 譜 folder when it is reachable
+  let up=[],cur=top;for(let i=0;i<4&&cur.name!=ROOT&&cur.parents?.[0];i++){try{cur=await (await call(`${API}/${cur.parents[0]}?fields=id,name,parents&supportsAllDrives=true`,tok)).json()}catch(e){break}up.unshift(cur.name)}
+  await walk(top,cur.name==ROOT?up:[]);return out},
  async html(id){return (await call(`${API}/${id}/export?mimeType=text/html`,tok)).text()}});
 // Folder names under the pasted folder become 團體 and 專輯.
 const place=p=>p.length>1?{group:p[1],album:p.slice(2).join(' / ')}:{group:p[0]||'未分類',album:''};
