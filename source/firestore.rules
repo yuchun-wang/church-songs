@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // 主要管理員：換成真正的 Google 帳號（全部小寫），可以放好幾個
+    function owners() { return ['OWNER_EMAIL']; }
+    function mail() { return request.auth.token.email.lower(); }
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isOwner() { return signedIn() && mail() in owners(); }
+    function role() { return get(/databases/$(db)/documents/members/$(mail())).data.role; }
+    function hasRole(list) {
+      return isOwner() || (signedIn() && exists(/databases/$(db)/documents/members/$(mail())) && role() in list);
+    }
+
+    // 已上架的歌：成員可以看，只有管理員能改
+    match /songs/{id} {
+      allow read: if hasRole(['viewer', 'editor', 'admin']);
+      allow write: if hasRole(['admin']);
+    }
+    // 還沒上架的歌：編輯和管理員
+    match /drafts/{id} {
+      allow read, create, update, delete: if hasRole(['editor', 'admin']);
+    }
+    // 成員名單：自己看得到自己，只有管理員能改；主要管理員不能被改掉
+    match /members/{email} {
+      allow get: if signedIn() && (mail() == email || hasRole(['admin']));
+      allow list: if hasRole(['admin']);
+      allow create, update: if hasRole(['admin']) && !(email in owners()) && email == email.lower()
+        && request.resource.data.role in ['viewer', 'editor', 'admin'];
+      allow delete: if hasRole(['admin']);
+    }
+  }
+}

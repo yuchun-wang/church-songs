@@ -1,0 +1,31 @@
+import {importHtml,issues} from './convert.js';
+import {checked} from './checked.js';
+const SKIP=/未編排/;
+const API='https://www.googleapis.com/drive/v3/files',ALL='supportsAllDrives=true&includeItemsFromAllDrives=true';
+export const idOf=u=>(u.match(/\/(?:folders|d)\/([\w-]{15,})/)||u.match(/[?&]id=([\w-]{15,})/)||u.match(/^([\w-]{15,})$/)||[])[1];
+const call=async(url,tok)=>{for(let a=0;;a++){const r=await fetch(url,{headers:{Authorization:'Bearer '+tok}});if(r.ok)return r;
+  if((r.status==429||r.status>=500||r.status==403&&/rate/i.test(await r.clone().text()))&&a<5){await new Promise(y=>setTimeout(y,800*2**a));continue}
+  throw Object.assign(Error('drive '+r.status),{status:r.status})}};
+export const google=tok=>({
+ async list(link,note){const root=idOf(link);if(!root)throw Error('link');const F='id,name,mimeType,modifiedTime,shortcutDetails';
+  const top=await (await call(`${API}/${root}?fields=${F}&supportsAllDrives=true`,tok)).json(),out=[],seen=new Set;
+  const walk=async(f,path)=>{let id=f.id,mt=f.mimeType;if(f.shortcutDetails){id=f.shortcutDetails.targetId;mt=f.shortcutDetails.targetMimeType}
+   if(seen.has(id))return;seen.add(id);
+   if(mt!='application/vnd.google-apps.folder'){out.push({id,name:f.name,path,doc:mt=='application/vnd.google-apps.document',mod:f.modifiedTime});note?.(out.length);return}
+   let pg='';const kids=[];do{const j=await (await call(`${API}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&fields=nextPageToken,files(${F})&pageSize=1000&orderBy=name_natural&${ALL}${pg&&'&pageToken='+pg}`,tok)).json();kids.push(...j.files);pg=j.nextPageToken||''}while(pg);
+   for(const c of kids)await walk(c,[...path,f.name])};
+  await walk(top,[]);return out},
+ async html(id){return (await call(`${API}/${id}/export?mimeType=text/html`,tok)).text()}});
+// Folder names under the pasted folder become 團體 and 專輯.
+const place=p=>p.length>1?{group:p[1],album:p.slice(2).join(' / ')}:{group:p[0]||'未分類',album:''};
+export async function runImport({drive,link,known,save,progress}){
+ const files=await drive.list(link,n=>progress({stage:'list',n})),R={added:0,updated:0,same:0,ready:0,skip:0,kept:[],nochord:0,failed:[],other:[]};let i=0,done=0;
+ const docs=files.filter(f=>f.path.some(p=>SKIP.test(p))?(R.skip++,false):f.doc||(R.other.push(f.name),false));
+ const work=async()=>{while(i<docs.length){const f=docs[i++],old=known(f.id);
+   if(old&&old.mod===f.mod)R.same++;else if(old?.edited&&old.draft)R.kept.push(old.title);
+   else try{const s=importHtml(await drive.html(f.id),f.name),has=/\[[A-G]/.test(s.text);if(!has)R.nochord++;
+     const ok=has&&checked(s.text);if(ok){R.ready++;if(issues(s).includes('Key 和 BPM 填反'))[s.key,s.bpm]=[s.bpm,s.key]}
+     await save({...s,...(old?{group:old.group,album:old.album,yt:old.yt||''}:{...place(f.path),yt:''}),id:f.id,src:f.id,mod:f.mod||'',edited:false,ok});old?R.updated++:R.added++}
+    catch(e){R.failed.push(f.name)}
+   progress({stage:'read',n:++done,of:docs.length})}};
+ await Promise.all([work(),work(),work()]);return R}

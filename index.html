@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>教會詩歌譜庫</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0d10);--ink:light-dark(#26090f,#f7e9ea);--soft:light-dark(#78525a,#c6a0a6);--line:light-dark(#ecd9dc,#45262c);--wine:#6e1527;--chord:light-dark(#0b62a8,#7cc4ff);--tint:light-dark(#fbf1f2,#2a151a);--warn:light-dark(#ffe9a8,#5b4300)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,.slot b,.brand{font-family:"LXGW WenKai TC","Kaiti TC","DFKai-SB",serif;font-weight:700;line-height:1.1;margin:0}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn,select{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+button:disabled,select:disabled{opacity:.45;cursor:default}input,textarea{border:1px solid var(--soft);border-radius:8px;background:var(--bg);padding:0 12px;min-height:44px;font-size:16px;width:100%}
+.main{background:var(--wine);color:#fff;border-color:var(--wine)}main.in{padding-bottom:64px}main.main{all:unset}
+:focus-visible{outline:3px solid #4aa3e8;outline-offset:2px}[hidden]{display:none!important}.sp{flex:1}
+#demo{background:var(--warn);font-size:14px;padding-block:6px}
+#nav{background:#4c0c19;color:#fff}#nav .in{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;min-height:52px}#nav a{color:#fff;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}#nav .brand{font-size:20px}#nav b{background:#fff;color:#6e1527;border-radius:10px;font-size:12px;line-height:20px;padding:0 7px;margin-left:6px}#nav select,#nav button{background:#4c0c19;color:#fff;border-color:#ffffff66}#nav label{font-size:14px}
+.top{background:var(--wine);color:#fff;padding-block:22px 26px}.top h1{font-size:clamp(30px,5.5vw,46px);margin:0 0 8px;overflow-wrap:anywhere}.top p{margin:0;color:#f3d3d8}.ghost{background:none;border-color:#ffffff66;margin-bottom:16px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;background:#4c0c19;padding:14px;border-radius:12px;margin-top:22px}
+.slot{min-height:92px;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:10px 12px;background:#fff;color:#26090f;border:0;line-height:1.3}.slot b{font-size:32px;color:#6e1527}.slot span{font-size:15px}.slot[aria-pressed=true]{background:#ffd9de;box-shadow:0 0 0 3px #fff}
+.find{display:flex;flex-wrap:wrap;gap:10px;padding-block:22px 12px;align-items:center}.find input{flex:1 1 240px;width:auto}
+#list h2{font-size:20px;margin:26px 0 6px}#list ul{list-style:none;margin:0;padding:0;columns:2;column-gap:36px}#list ul.one{columns:1}
+#list li{break-inside:avoid;border-bottom:1px solid var(--line)}#list li>*{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:52px;padding:6px 2px;color:inherit;text-decoration:none}#list li>a:hover{background:var(--tint)}
+#list em{display:block;font-style:normal;font-size:13px;color:var(--soft)}small{font-size:13px;color:var(--soft)}#list small.k{color:var(--chord);font-weight:700}.tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}small.w{background:var(--warn);color:var(--ink);border-radius:6px;padding:2px 8px;display:inline-block}
+.chip[aria-pressed=true]{background:var(--tint);border-color:var(--wine)}.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:22px}.card>label{font-weight:700}.line{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.line input{flex:1 1 220px;width:auto}.tags{flex-wrap:nowrap;flex:none}a .tags{flex-wrap:wrap;flex:0 1 auto}#list li em{overflow-wrap:anywhere}#pr{margin:10px 0 0;font-size:14px;color:var(--soft)}
+.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}.bar .in{display:flex;flex-wrap:wrap;gap:8px;padding-block:8px;align-items:center}.grp{display:flex;align-items:center;gap:4px}.grp button{width:44px;padding:0}.grp output{min-width:52px;text-align:center;font-weight:700}#msg{font-size:14px;color:var(--soft)}
+#sheet{font-size:var(--fs,19px);padding-block:10px 20px}#sheet h2{font:700 15px/1.3 "Noto Sans TC",sans-serif;color:var(--soft);margin:26px 0 14px}
+.row{line-height:2.7;white-space:pre-wrap;text-wrap:balance;padding-left:.5em}.c{position:relative;display:inline-block;line-height:1.3}
+.c i{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font:700 .82em/1.2 Arial,"Noto Sans TC",sans-serif;color:var(--chord);white-space:nowrap}
+.nc .row{line-height:1.7}.nc .c{margin-left:0!important}.nc .c i,.nc .c.s,.nc .bars{display:none}.t{margin:0 0 .3em;padding-left:.5em}
+.ed .c{cursor:pointer;border-radius:4px}.ed .c:hover{background:var(--tint)}.ed .c i{border-radius:4px;padding:2px 3px;margin-bottom:-2px}.ed i.un{background:var(--warn)}.ed i.pick{background:var(--chord);color:var(--bg)}.ed .end{color:var(--soft);font-size:.8em;margin-left:.5em;padding:0 .3em}.ed .row{line-height:3}
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7.6em,48%),1fr));font:700 .82em/1.3 Arial,sans-serif;color:var(--chord);row-gap:8px}.bars span{border-left:2px solid var(--soft);padding:3px 8px;white-space:nowrap}
+.note{background:var(--tint);border-radius:8px;padding:10px 14px;margin:16px 0 0;font-size:14px}.nav{display:flex;justify-content:space-between;gap:10px;padding-top:24px}.nav .btn{white-space:normal;padding-block:6px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:10px;margin-top:12px}.fields label,dialog label{font-size:13px;color:var(--soft)}#fl{margin:14px 0 0}#tx{min-height:60vh;margin-top:14px;padding:12px;line-height:1.8;font-family:ui-monospace,"Noto Sans TC",monospace}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:20px;width:min(420px,calc(100vw - 32px))}dialog::backdrop{background:#0008}.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.err{color:light-dark(#a3112a,#ff9aa8);font-size:14px;margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;z-index:9;max-width:calc(100vw - 32px)}#toast.on{opacity:1}
+@media(max-width:640px){#list ul{columns:1}.board{grid-template-columns:repeat(2,minmax(0,1fr))}.slot{min-height:72px}.bar{position:static}}
+</style></head><body>
+<div id="demo" hidden><div class="in">試用版：歌是範例，修改只留在這個畫面，重新整理就會還原。</div></div>
+<nav id="nav"></nav><div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script type="module" src="app/app.js"></script>
+</body></html>

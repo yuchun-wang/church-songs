@@ -1,0 +1,36 @@
+export const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],OD={'E#':5,'B#':0,Cb:11,Fb:4};
+const ix=n=>n in OD?OD[n]:Math.max(SH.indexOf(n),FL.indexOf(n)),flat=k=>['F','Bb','Eb','Ab','Db','Dm','Gm','Cm','Fm','Bbm'].includes(k);
+const ku=k=>String(k||'').replace(/♭/g,'b').replace(/♯/g,'#').replace(/[Ａ-Ｇ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).match(/^([A-G][#b]?)(m?)/);
+export const keyOf=(k,n)=>{const m=ku(k);if(!m)return '';if(!(((n%12)+12)%12))return m[0];const i=(ix(m[1])+n+144)%12;return (m[2]?['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B']:['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'])[i]+m[2]};
+export const tr=(c,n,k)=>((n%12)+12)%12?c.replace(/[A-G][#b♯♭]?/g,x=>(flat(k)?FL:SH)[(ix(x.replace('♭','b').replace('♯','#'))+n+144)%12]):c;
+export const strip=l=>l.replace(/\[[^\]]*\]/g,'');
+// "[C]你是" -> {t:'你是', c:[[0,'C']]}
+export const parseLine=l=>{const c=[];let t='';for(const m of l.matchAll(/\[([^\]]*)\]|([^\[]+|\[)/g))m[1]!==undefined?c.push([[...t].length,m[1]]):t+=m[2];return{t,c}};
+export const joinLine=({t,c})=>{const a=[...t];let s='';for(let i=0;i<=a.length;i++)s+=c.filter(x=>x[0]===i).map(x=>'['+x[1]+']').join('')+(a[i]??'');return s};
+export const words=t=>t.split('\n').filter(l=>l[0]!='#'&&l[0]!='|').map(strip).join('\n');
+export function parse(text){const S=[{n:'',l:[]}];text.split('\n').forEach((l,i)=>{if(!l.trim())return;
+  if(l[0]=='#')S.push({n:l.slice(1).trim().replace(/([a-z])(\d)/i,'$1 $2'),l:[],i});
+  else if(l.trim()[0]=='|')S[S.length-1].l.push({i,b:l.split('|').map(x=>x.trim()).filter(Boolean)});
+  else S[S.length-1].l.push(/\[/.test(l)?{i,...parseLine(l)}:{i,t:l})});return S.filter(s=>s.n||s.l.length)}
+let cx;const W=(t,f)=>{cx??=document.createElement('canvas').getContext('2d');cx.font=f;return cx.measureText(t).width/100};
+const cw=t=>W(t,'700 82px Arial,sans-serif'),tw=t=>W(t,'100px "Noto Sans TC","Noto Sans CJK TC",sans-serif');
+// Each chord is centred over its character; a character moves right only when two chords would touch.
+export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[];let x=0,end=-9;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
+   const w=cw(c),b=ch?tw(ch):w,pad=Math.max(0,end+.22-(x+b/2-w/2));x+=pad;out.push({ch,i,x,pad,c,q,w,b});end=x+b/2+w/2;x+=b};
+  for(let i=0;i<=a.length;){const cs=o.c.map((c,q)=>[...c,q]).filter(c=>c[0]===i);
+   for(let j=0;j<cs.length-1;j++)put('',i,tr(cs[j][1],n,k),cs[j][2]);
+   let ch=a[i]??'';if(cs.length&&ch&&!ed){let j=i+1;if(/[A-Za-z]/.test(ch))while(/[A-Za-z']/.test(a[j]||''))ch+=a[j++]}
+   if(cs.length&&!ch.trim()){const c=cs[cs.length-1];put('',i,tr(c[1],n,k),c[2]);if(ch)put(ch,i)}
+   else if(cs.length){const c=cs[cs.length-1];put(ch,i,tr(c[1],n,k),c[2])}
+   else if(ch)put(ch,i);
+   i+=Math.max(1,[...ch].length)}
+  return {g:out,w:Math.max(x,end)}}
+function row(o,n,k,ed){const {g}=lay(o,n,k,cw,tw,ed);let h='';
+  for(const s of g){const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
+   if(!s.c){h+=ed&&s.ch.trim()?`<span class="c"${at}>${E(s.ch)}</span>`:E(s.ch);continue}
+   h+=`<span class="c${s.ch?'':' s'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.w.toFixed(2)}em`}"><i${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
+  if(ed)h+=`<span class="c end" data-l="${o.i}" data-p="${[...o.t].length}">＋</span>`;
+  return `<div class="row">${h}</div>`}
+export function sheet(song,n,ed){const k=keyOf(song.key,n);
+  return parse(song.text).map(s=>`<section>${s.n?`<h2>${E(s.n)}</h2>`:''}`+s.l.map(l=>l.b?`<div class="bars">${l.b.map(b=>`<span>${E(tr(b,n,k))}</span>`).join('')}</div>`:l.c||ed?row({c:[],...l},n,k,ed):`<p class="t">${E(l.t)}</p>`).join('')+'</section>').join('')}
