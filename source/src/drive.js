@@ -1,4 +1,4 @@
-import {importHtml,issues} from './convert.js';
+import {importHtml,issues,VERSION} from './convert.js';
 import {checked} from './checked.js';
 const ROOT='譜',SKIP=/未編排/;
 const API='https://www.googleapis.com/drive/v3/files',ALL='supportsAllDrives=true&includeItemsFromAllDrives=true';
@@ -25,10 +25,10 @@ export async function runImport({drive,link,known,save,progress}){
  const files=await drive.list(link,n=>progress({stage:'list',n})),R={added:0,updated:0,same:0,ready:0,skip:0,kept:[],nochord:0,failed:[],other:[]};let i=0,done=0;
  const docs=files.filter(f=>f.path.some(p=>SKIP.test(p))?(R.skip++,false):f.doc||(R.other.push(f.name),false));
  const work=async()=>{while(i<docs.length){const f=docs[i++],old=known(f.id);
-   if(old&&old.mod===f.mod)R.same++;else if(old?.edited&&old.draft)R.kept.push(old.title);
+   if(old&&old.mod===f.mod&&(old.v===VERSION||old.edited))R.same++;else if(old?.edited&&old.draft)R.kept.push(old.title);
    else try{const s=importHtml(await drive.html(f.id),f.name),has=/\[[A-G]/.test(s.text);if(!has)R.nochord++;
      const ok=has&&checked(s.text);if(ok){R.ready++;if(issues(s).includes('Key 和 BPM 填反'))[s.key,s.bpm]=[s.bpm,s.key]}
-     await save({...s,...(old?{group:old.group,album:old.album,yt:old.yt||''}:{...place(f.path),yt:''}),id:f.id,src:f.id,mod:f.mod||'',edited:false,ok});old?R.updated++:R.added++}
+     await save({...s,...(old?{group:old.group,album:old.album,yt:old.yt||''}:{...place(f.path),yt:''}),id:f.id,src:f.id,mod:f.mod||'',v:VERSION,edited:false,ok});old?R.updated++:R.added++}
     catch(e){R.failed.push(f.name)}
    progress({stage:'read',n:++done,of:docs.length})}};
  await Promise.all([work(),work(),work()]);return R}
