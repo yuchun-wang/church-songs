@@ -27,7 +27,9 @@ const say=t=>{const m=$('toast');m.textContent=zh(t);m.classList.add('on');clear
 const STOP={stale:'網站已經更新，這個分頁是舊版，已停止儲存。請重新整理。',loop:'同一首歌被反覆改回一樣的內容，可能有別的分頁在互相蓋掉。已停止儲存，請關掉其他分頁再重新整理。',many:'短時間內寫入太多次，已停止儲存。請重新整理，再告訴網站管理的人。'};
 const bar=t=>{const b=$('stop');b.hidden=!t;b.firstElementChild.firstElementChild.textContent=zh(t||'')};
 const guard=async(f,bad='沒有存成功，請再試一次。')=>{try{return (await f())??true}catch(e){console.error(e);say({'permission-denied':'你的權限不能做這件事。',offline:'現在沒有網路，還沒存到。先不要關掉頁面，連上後再按一次。',unavailable:'現在連不上，還沒存到。先不要關掉頁面，等一下再按一次。',slow:'網路很慢，還不確定有沒有存到。先不要關掉頁面，等一下再按一次。',stale:STOP.stale,loop:STOP.loop,many:STOP.many}[e.code]||bad);if(e.code=='conflict')throw e;return false}};
-const sorted=a=>[...a].sort((x,y)=>cmp(x.group,y.group)||cmp(x.album,y.album)||cmp(x.title,y.title));
+// 「其他類」 always comes after the real groups
+const byGroup=(a,b)=>(a=='其他類')-(b=='其他類')||cmp(a,b);
+const sorted=a=>[...a].sort((x,y)=>byGroup(x.group,y.group)||cmp(x.album,y.album)||cmp(x.title,y.title));
 const ask=(html,init)=>new Promise(y=>{const d=$('dlg');d.innerHTML=`<form method="dialog">${html}</form>`;d.returnValue='';init?.(d);d.onclose=()=>y(d.returnValue?{v:d.returnValue,f:new FormData(d.firstChild)}:null);d.showModal()});
 const sure=(t,b)=>ask(`<p>${E(t)}</p><div class="acts"><button value="">取消</button><button class="main" value="y">${E(b)}</button></div>`);
 
@@ -48,7 +50,7 @@ function shell(){const n=drafts.length,links=(can('editor')?`<a href="#edit">匯
  const s=$('qs');if(s&&s.firstChild!=(nv.q||null))s.replaceChildren(...(nv.q?[nv.q]:[]))}
 const el=h=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
 
-function home(){const G=[...new Set(songs.map(s=>s.group))].sort(cmp);if(grp&&!G.includes(grp))grp='';const W=songs.filter(look).length;if(!W)todo=false;
+function home(){const G=[...new Set(songs.map(s=>s.group))].sort(byGroup);if(grp&&!G.includes(grp))grp='';const W=songs.filter(look).length;if(!W)todo=false;
  nv={q:el(`<label class="q">${FIND}<input type="search" id="q" value="${E(q)}" aria-label="搜尋歌名、歌詞、團體或專輯" placeholder="歌名、歌詞、團體或專輯"></label>`)};shell();
  app.innerHTML=`<main class="in hm"><div class="side">${G.length?['',...G].map(g=>`<button class="slot" data-g="${E(g)}" aria-pressed="${g==grp}"><span title="${E(g)}">${E(cut(g||'全部')[0])}</span><b>${g?songs.filter(s=>s.group==g).length:songs.length}</b></button>`).join(''):''}${W?`<button class="td" id="td" aria-pressed="${todo}"><span>和弦要確認</span><b>${W}</b></button>`:''}</div><div class="cn"><span id="ab"></span><div id="list" aria-live="polite"></div></div></main>`;
  app.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{grp=b.dataset.g;alb='';app.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g==grp));list()});
