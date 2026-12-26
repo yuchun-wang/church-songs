@@ -8,13 +8,13 @@ async function cut(font,text){const r=await fetch('fonts/hb-subset.wasm');if(!r.
  const sub=h.hb_subset_or_fail(face,inp);if(!sub)throw Error('subset');const out=h.hb_face_reference_blob(sub),o=h.hb_blob_get_data(out,0),n=h.hb_blob_get_length(out);
  return new Uint8Array(h.memory.buffer).slice(o,o+n)}
 // One A4 page per song; the type shrinks until it fits, then flows to a second page.
-export async function makePdf(songs,step=0){const [{PDFDocument,StandardFonts,rgb},fk]=await Promise.all([import('pdf-lib'),import('@pdf-lib/fontkit')]);
+export async function makePdf(songs,step=0,simp=false){const [{PDFDocument,StandardFonts,rgb},fk]=await Promise.all([import('pdf-lib'),import('@pdf-lib/fontkit')]);
  const d=await PDFDocument.create();d.registerFontkit(fk.default||fk);
  // the small font covers everyday characters; the full one is fetched only when a song needs a rarer one
  const text=songs.map(s=>s.title+s.group+s.album+s.time+s.bpm+s.text).join('')+' KeyBPM0123456789/#bm';
  const load=async n=>{const r=await fetch('fonts/'+n+'.ttf');if(!r.ok)throw Error('font');return new Uint8Array(await r.arrayBuffer())};
- let raw=await load('NotoSansTC-common');const small=(fk.default||fk).create(raw);
- if([...new Set(text)].some(c=>c.trim()&&!small.hasGlyphForCodePoint(c.codePointAt(0))))raw=await load('NotoSansTC');
+ const face=simp?'NotoSansSC':'NotoSansTC';let raw=await load(face+'-common');const small=(fk.default||fk).create(raw);
+ if([...new Set(text)].some(c=>c.trim()&&!small.hasGlyphForCodePoint(c.codePointAt(0))))raw=await load(face);
  const F=await d.embedFont(await cut(raw,text).catch(e=>(console.warn(e),raw)),{subset:false}),B=await d.embedFont(StandardFonts.HelveticaBold);
  const Lt=t=>t.replace(/♭/g,'b').replace(/♯/g,'#').replace(/[^\x20-\x7e]/g,''),ink=rgb(.13,.05,.07),blue=rgb(.04,.38,.66),soft=rgb(.45,.32,.35);
  const X0=48,WD=595-96,memo={};const fw=t=>memo[t]??=F.widthOfTextAtSize(t,100)/100,bw=t=>B.widthOfTextAtSize(Lt(t),82)/100;

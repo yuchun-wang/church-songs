@@ -4,53 +4,67 @@ import {issues,hasChords,splitChords} from './convert.js';
 import {demoStore} from './store-demo.js';
 import {runImport} from './drive.js';
 import {safeStore} from './safe.js';
+import {toSimp} from './zh.js';
 const BUILD=typeof __BUILD__=='number'?__BUILD__:0;
 const $=i=>document.getElementById(i),app=$('app');
-const norm=s=>String(s||'').replace(/\s/g,'').replace(/祢|妳/g,'你').replace(/裏/g,'裡').replace(/衪|他/g,'祂').toLowerCase();
+const norm=s=>toSimp(s||'').replace(/\s/g,'').replace(/祢|妳/g,'你').replace(/衪|他/g,'祂').toLowerCase();
 const cmp=new Intl.Collator('zh-Hant',{numeric:true}).compare;
 const ROLE={viewer:'一般成員',editor:'編輯',admin:'管理員'};
 let st,me,songs=null,drafts=[],dReady=false,dSub=false,members=[],subs=[],q='',grp='',alb='',fs=19,step=0,hide=false,files=null,view='',scroll=0,work=null,imp=null,filt='',todo=false;
-try{fs=+localStorage.getItem('fs')||19}catch(e){}
+let simp=false;
+try{fs=+localStorage.getItem('fs')||19;simp=localStorage.getItem('zh')=='s'}catch(e){}
+// 簡體 is only a way of showing: what is stored, imported and edited stays 繁體.
+const zh=s=>simp?toSimp(s):s,shown=s=>simp?{...s,title:zh(s.title),group:zh(s.group),album:zh(s.album),text:zh(s.text)}:s;
+function script(){document.documentElement.lang=simp?'zh-Hans':'zh-Hant';if(!simp)return;
+ if(!$('sc')){const l=document.createElement('link');l.id='sc';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap';document.head.append(l)}
+ const w=document.createTreeWalker($('nav').parentNode,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const e=n.parentElement;if(!e.closest('script,style,textarea,select#as,[data-raw]')&&(!app.contains(n)||!['edit','draft','members'].includes(view))){const v=toSimp(n.data);if(v!=n.data)n.data=v}}
+ const i=$('q');if(i)i.placeholder=zh(i.placeholder)}
 const look=s=>can('editor')&&s.unsure?.length||0;
 const can=r=>me&&(me.role=='admin'||r=='editor'&&me.role=='editor');
-const say=t=>{const m=$('toast');m.textContent=t;m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),4200)};
+const say=t=>{const m=$('toast');m.textContent=zh(t);m.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>m.classList.remove('on'),4200)};
 const STOP={stale:'網站已經更新，這個分頁是舊版，已停止儲存。請重新整理。',loop:'同一首歌被反覆改回一樣的內容，可能有別的分頁在互相蓋掉。已停止儲存，請關掉其他分頁再重新整理。',many:'短時間內寫入太多次，已停止儲存。請重新整理，再告訴網站管理的人。'};
-const bar=t=>{const b=$('stop');b.hidden=!t;b.firstElementChild.firstElementChild.textContent=t||''};
+const bar=t=>{const b=$('stop');b.hidden=!t;b.firstElementChild.firstElementChild.textContent=zh(t||'')};
 const guard=async(f,bad='沒有存成功，請再試一次。')=>{try{return (await f())??true}catch(e){console.error(e);say({'permission-denied':'你的權限不能做這件事。',offline:'現在沒有網路，還沒存到。先不要關掉頁面，連上後再按一次。',unavailable:'現在連不上，還沒存到。先不要關掉頁面，等一下再按一次。',slow:'網路很慢，還不確定有沒有存到。先不要關掉頁面，等一下再按一次。',stale:STOP.stale,loop:STOP.loop,many:STOP.many}[e.code]||bad);if(e.code=='conflict')throw e;return false}};
 const sorted=a=>[...a].sort((x,y)=>cmp(x.group,y.group)||cmp(x.album,y.album)||cmp(x.title,y.title));
 const ask=(html,init)=>new Promise(y=>{const d=$('dlg');d.innerHTML=`<form method="dialog">${html}</form>`;d.returnValue='';init?.(d);d.onclose=()=>y(d.returnValue?{v:d.returnValue,f:new FormData(d.firstChild)}:null);d.showModal()});
 const sure=(t,b)=>ask(`<p>${E(t)}</p><div class="acts"><button value="">取消</button><button class="main" value="y">${E(b)}</button></div>`);
 
 const head=(t,sub='',back='')=>`<header class="top"><div class="in">${back!==''?`<a class="btn ghost" href="${back}">‹ 返回</a>`:''}<h1>${E(t)}</h1><p>${sub}</p></div></header>`;
-function shell(){const n=drafts.length;$('nav').innerHTML=`<div class="in"><a class="brand" href="#">${E(cfg.siteName)}</a><span class="sp"></span>${can('editor')?`<a href="#edit">匯入與編輯${n?`<b>${n}</b>`:''}</a>`:''}${can('admin')?'<a href="#members">成員</a>':''}${st.demo?`<label>試用身分 <select id="as">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${me?.role==k?' selected':''}>${v}</option>`).join('')}</select></label>`:me?`<button id="out">登出</button>`:''}</div>`;
+function shell(){const n=drafts.length;$('nav').innerHTML=`<div class="in"><a class="brand" href="#">${E(cfg.siteName)}</a><span class="sp"></span><button id="zh" data-raw>${simp?'繁體':'简体'}</button>${can('editor')?`<a href="#edit">匯入與編輯${n?`<b>${n}</b>`:''}</a>`:''}${can('admin')?'<a href="#members">成員</a>':''}${st.demo?`<label>試用身分 <select id="as">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${me?.role==k?' selected':''}>${v}</option>`).join('')}</select></label>`:me?`<button id="out">登出</button>`:''}</div>`;
+ $('zh').onclick=()=>{simp=!simp;try{localStorage.setItem('zh',simp?'s':'t')}catch(e){}if(view=='draft'){shell();script()}else route()};
  if($('as'))$('as').onchange=e=>{st.setRole(e.target.value)};if($('out'))$('out').onclick=()=>st.signOut()}
 
 function home(){const G=[...new Set(songs.map(s=>s.group))].sort(cmp);if(grp&&!G.includes(grp))grp='';
  app.innerHTML=`<header class="top"><div class="in"><h1>${E(cfg.siteName)}</h1><p>${G.length} 個團體，${songs.length} 首詩歌</p>${can('editor')?'<p class="go"><a class="btn" href="#edit">匯入或新增詩歌</a></p>':''}${G.length>1?`<div class="board">${G.map(g=>`<button class="slot" data-g="${E(g)}" aria-pressed="${g==grp}"><b>${songs.filter(s=>s.group==g).length}</b><span>${E(g)}</span></button>`).join('')}</div>`:''}</div></header>
- <main class="in"><div class="find"><input type="search" id="q" value="${E(q)}" aria-label="搜尋歌名或歌詞" placeholder="搜尋歌名或歌詞"><span id="ab"></span>${songs.some(look)?`<button class="chip" id="td" aria-pressed="${todo}">有和弦要看 ${songs.filter(look).length} 首</button>`:''}</div><div id="list" aria-live="polite"></div></main>`;
+ <main class="in"><div class="find"><input type="search" id="q" value="${E(q)}" aria-label="搜尋歌名、歌詞、團體或專輯" placeholder="歌名、歌詞、團體或專輯"><span id="ab"></span>${songs.some(look)?`<button class="chip" id="td" aria-pressed="${todo}">有和弦要看 ${songs.filter(look).length} 首</button>`:''}</div><div id="list" aria-live="polite"></div></main>`;
  app.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{grp=grp==b.dataset.g?'':b.dataset.g;alb='';app.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g==grp));list()});
  if($('td'))$('td').onclick=()=>{todo=!todo;$('td').setAttribute('aria-pressed',todo);list()};else todo=false;$('q').oninput=e=>{q=e.target.value;list()};list()}
+const idx=new WeakMap(),find=s=>{let x=idx.get(s);if(!x)idx.set(s,x=[norm(s.title+s.en),norm(s.group)+'\n'+norm(s.album),norm(words(s.text))]);return x};
 function list(){const Q=norm(q),A=grp?[...new Set(songs.filter(s=>s.group==grp).map(s=>s.album))].filter(Boolean).sort(cmp):[];
  $('ab').innerHTML=A.length>1?`<select id="al" aria-label="專輯"><option value="">全部專輯</option>${A.map(a=>`<option${a==alb?' selected':''}>${E(a)}</option>`).join('')}</select>`:'';if($('al'))$('al').onchange=e=>{alb=e.target.value;list()};
- const S=sorted(songs.filter(s=>(!todo||look(s))&&(!grp||s.group==grp)&&(!alb||s.album==alb)&&(!Q||norm(s.title+s.en).includes(Q)||norm(words(s.text)).includes(Q))));let h='',last=null;
+ const S=sorted(songs.filter(s=>(!todo||look(s))&&(!grp||s.group==grp)&&(!alb||s.album==alb)&&(!Q||find(s).some(x=>x.includes(Q)))));let h='',last=null;
  for(const s of S){const a=[grp?'':s.group,s.album].filter(Boolean).join('　')||s.group;if(a!==last){h+=(last!==null?'</ul>':'')+`<h2>${E(a)}</h2><ul>`;last=a}
-  const hit=Q&&!norm(s.title+s.en).includes(Q)&&words(s.text).split('\n').find(l=>norm(l).includes(Q));
+  const hit=Q&&!find(s)[0].includes(Q)&&!find(s)[1].includes(Q)&&words(s.text).split('\n').find(l=>norm(l).includes(Q));
   h+=`<li><a href="#s/${E(s.id)}"><span>${E(s.title)}${hit?`<em>${E(hit)}</em>`:''}</span><span class="tags">${look(s)?`<small class="w">${look(s)} 個要看</small>`:''}<small class="k">${E(keyOf(s.key,0))}</small></span></a></li>`}
- $('list').innerHTML=S.length?h+'</ul>':songs.length?'<p>找不到符合的詩歌，換個關鍵字試試。</p>':`<p>還沒有上架的詩歌。${can('editor')?'<a href="#edit">到編輯頁匯入</a>':''}</p>`}
+ $('list').innerHTML=S.length?h+'</ul>':songs.length?'<p>找不到符合的詩歌，換個關鍵字試試。</p>':`<p>還沒有上架的詩歌。${can('editor')?'<a href="#edit">到編輯頁匯入</a>':''}</p>`;script()}
 
 const album=s=>sorted(songs.filter(x=>x.group==s.group&&x.album==s.album));
 function song(id){const s=songs.find(x=>x.id==id);if(!s){app.innerHTML=head('找不到這首歌','可能已經下架。','#');return}
- const L=album(s),i=L.findIndex(x=>x.id==id),p=L[i-1],n=L[i+1],ok=!!keyOf(s.key,0),yt=/^[\w-]{11}$/.test(s.yt)?s.yt:'';
- app.innerHTML=head(s.title,[s.group,s.album,ok&&'原調 '+keyOf(s.key,0),s.bpm&&'BPM '+s.bpm,s.time].filter(Boolean).map(E).join('　·　'),'#')+
- `<div class="bar"><div class="in">${ok?`<span class="grp"><button id="dn" aria-label="降半音">♭</button><output id="ky"></output><button id="up" aria-label="升半音">♯</button></span>`:''}<span class="grp"><button id="sm" aria-label="縮小字">小</button><button id="lg" aria-label="放大字">大</button></span><button id="ch"></button><a class="btn" target="_blank" rel="noopener" href="${yt?'https://www.youtube.com/watch?v='+yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(s.group+' '+s.title)}">${yt?'YouTube 試聽':'在 YouTube 搜尋'}</a><button id="dl" class="main">下載 PDF</button><button id="da">整張專輯 PDF</button>${can('editor')?'<button id="ed">修改</button>':''}${can('admin')?'<button id="un">下架</button>':''}</div></div>
+ const L=album(s),i=L.findIndex(x=>x.id==id),p=L[i-1],n=L[i+1],ok=!!keyOf(s.key,0),yt=/^[\w-]{11}$/.test(s.yt)?s.yt:'',v=shown(s);
+ app.innerHTML=head(s.title,[s.group,s.album,ok&&'原調 '+keyOf(s.key,0),s.bpm&&'BPM '+s.bpm,s.time].filter(Boolean).map(E).join('　·　')+'<span id="nk"></span>','#')+
+ `<div class="bar"><div class="in">${ok?`<span class="grp"><button id="dn" aria-label="降半音">♭</button><output id="ky"></output><button id="up" aria-label="升半音">♯</button><button id="og" class="og">回原調</button></span>`:''}<span class="grp"><button id="sm" aria-label="縮小字">小</button><button id="lg" aria-label="放大字">大</button></span><button id="ch"></button><a class="btn" target="_blank" rel="noopener" href="${yt?'https://www.youtube.com/watch?v='+yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(s.group+' '+s.title)}">${yt?'YouTube 試聽':'在 YouTube 搜尋'}</a><button id="dl" class="main">下載 PDF</button><button id="da">整張專輯 PDF</button><button id="prt">列印</button>${can('editor')?'<button id="ed">修改</button>':''}${can('admin')?'<button id="un">下架</button>':''}</div></div>
  <main class="in">${look(s)?`<p class="note">黃色底的 ${look(s)} 個和弦，原稿剛好放在兩個字中間，請唱唱看位置對不對。要改請按「修改」，看完按「核對完成」再上架，黃色就會消失。這段只有編輯和管理員看得到。</p>`:''}<div id="sheet"></div><div class="nav">${p?`<a class="btn" href="#s/${E(p.id)}">‹ ${E(p.title)}</a>`:'<i></i>'}${n?`<a class="btn" href="#s/${E(n.id)}">${E(n.title)} ›</a>`:''}</div></main>`;
- const draw=()=>{const h=$('sheet');h.innerHTML=sheet(s,step,null,look(s)?new Set(s.unsure):null);h.style.setProperty('--fs',fs+'px');h.className=hide?'nc':'';if(ok)$('ky').textContent=keyOf(s.key,step);$('ch').textContent=hide?'顯示和弦':'隱藏和弦'};
+ const draw=()=>{const h=$('sheet');h.innerHTML=sheet(v,step,null,look(s)?new Set(s.unsure):null);h.style.setProperty('--fs',fs+'px');h.className=hide?'nc':'';if(ok){$('ky').textContent=keyOf(s.key,step);$('og').disabled=!step;$('nk').textContent=step%12?zh('　·　現在 ')+keyOf(s.key,step):''}$('ch').textContent=zh(hide?'顯示和弦':'隱藏和弦')};
  const size=d=>{fs=Math.min(34,Math.max(14,fs+d));try{localStorage.setItem('fs',fs)}catch(e){}draw()};
- if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()}}$('sm').onclick=()=>size(-2);$('lg').onclick=()=>size(2);$('ch').onclick=()=>{hide=!hide;draw()};
+ if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()};$('og').onclick=()=>{step=0;draw()}}$('prt').onclick=()=>print();$('sm').onclick=()=>size(-2);$('lg').onclick=()=>size(2);$('ch').onclick=()=>{hide=!hide;draw()};
  $('dl').onclick=()=>down([s],s.title+(ok?' - '+keyOf(s.key,step):'')+'.pdf',step);$('da').onclick=()=>down(L,(s.album||s.group)+'.pdf',0);
  if($('ed'))$('ed').onclick=async()=>{await needDrafts();if(drafts.some(d=>d.id==id)||await guard(()=>st.saveDraft({...s,ok:false,edited:true})))location.hash='d/'+id};
  if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，成員就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
-async function down(L,name,n){say('正在產生 PDF…');try{const {makePdf}=await import('./pdf.js');const b=new Blob([await makePdf(L,n)],{type:'application/pdf'});name=name.replace(/[\\/:*?"<>|#&']/g,' ');
+// Printing shows the sheet as it is on screen (key, chords on or off), sized to fit one A4 page when it can.
+const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';return}
+ let z=19;h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>900&&(z-=.5)>=13);h.style.width=''};
+addEventListener('beforeprint',()=>paper(true));addEventListener('afterprint',()=>paper(false));
+async function down(L,name,n){L=L.map(shown);name=zh(name);say('正在產生 PDF…');try{const {makePdf}=await import('./pdf.js');const b=new Blob([await makePdf(L,n,simp)],{type:'application/pdf'});name=name.replace(/[\\/:*?"<>|#&']/g,' ');
   if(files)await files.save({filename:name,data:b});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}say('PDF 好了')}catch(e){console.error(e);say('PDF 沒有產生成功，請再按一次。')}}
 
 const live=id=>songs.some(s=>s.id==id);
@@ -106,7 +120,7 @@ function memberPage(){app.innerHTML=head('成員','一般成員可以看和下�
 // unpublished songs are only read once someone opens the edit page
 let dWait=[];const needDrafts=()=>new Promise(y=>{if(dReady)return y();dWait.push(y);if(dSub)return;dSub=true;subs.push(st.watchDrafts(d=>{drafts=d;dReady=true;dWait.splice(0).forEach(f=>f());refresh()},e=>{console.error(e);say('資料沒有載入成功，請重新整理。')}))});
 let prev='';
-function route(ev){shell();if(!me){view='login';app.innerHTML=head(cfg.siteName,'請用教會登記的 Google 帳號登入。')+'<main class="in"><p><button id="in" class="main">用 Google 登入</button></p></main>';$('in').onclick=()=>guard(st.signIn,'沒有登入成功，請再試一次。');return}
+function route(ev){shell();if(!me){view='login';app.innerHTML=head(cfg.siteName,'請用教會登記的 Google 帳號登入。')+'<main class="in"><p><button id="in" class="main">用 Google 登入</button></p></main>';$('in').onclick=()=>guard(st.signIn,'沒有登入成功，請再試一次。');script();return}
  if(!me.role){view='none';app.innerHTML=head(me.error?'連不上資料庫':'還沒有權限',me.error?'請檢查網路後重新整理。':`請管理員把 ${E(me.email)} 加入成員。`);return}
  if(!songs){app.innerHTML=head(cfg.siteName,'載入中…');return}
  const h=decodeURIComponent(location.hash.slice(1)),[a,...r]=h.split('/'),id=r.join('/');
@@ -114,8 +128,8 @@ function route(ev){shell();if(!me){view='login';app.innerHTML=head(cfg.siteName,
  if(a!='d')work=null;if(view=='home'&&a)scroll=scrollY;if(h!=prev)step=0;
  const want=a=='s'?'song':a=='d'&&can('editor')?'draft':a=='edit'&&can('editor')?'edit':a=='members'&&can('admin')?'members':'home';view=want;
  if((want=='edit'||want=='draft')&&!dReady){app.innerHTML=head('編輯','載入中…','#');prev=h;needDrafts();return}
- ({song:()=>song(id),draft:()=>draft(id),edit,members:memberPage,home})[want]();
- document.title=want=='song'?(songs.find(s=>s.id==id)?.title||cfg.siteName):cfg.siteName;if(h!=prev)scrollTo(0,want=='home'?scroll:0);prev=h}
+ ({song:()=>song(id),draft:()=>draft(id),edit,members:memberPage,home})[want]();script();
+ document.title=zh(want=='song'&&songs.find(s=>s.id==id)?.title||cfg.siteName);if(h!=prev)scrollTo(0,want=='home'?scroll:0);prev=h}
 // Live updates must not wipe what someone is typing.
 const refresh=()=>{shell();if($('dlg').open)return;if(view=='draft'&&work)return;if(view=='edit'&&(runImport.busy||document.activeElement?.id=='lk'))return;if(view=='members'&&['em','nm'].includes(document.activeElement?.id)&&document.activeElement.value)return;if(view=='home'&&document.activeElement?.id=='q'){list();return}route()};
 // A tab left open must not go on with old code: look for a newer version every 10 minutes and when the tab comes back.
