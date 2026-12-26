@@ -11,11 +11,11 @@ const FILES={'demo-file-000001':['路的盡頭',doc(['Original Key:E','BPM:68','
  'demo-file-000003':['還沒有和弦的歌',doc(['Original Key:F','BPM:80','Time:4/4','還沒有和弦的歌','試用範例'],['Verse','這一首只有歌詞','等同工把和弦補上來'])]};
 export function demoStore(){let role='admin',user=null,ucb=()=>{};const S={songs:A.map(x=>({...x})),drafts:[],members:[{id:'editor@example.com',name:'範例編輯',role:'editor'},{id:'member@example.com',name:'範例成員',role:'viewer'}]},L={songs:[],drafts:[],members:[]};
  const fire=c=>L[c].forEach(f=>f(S[c].map(x=>({...x})))),w=c=>cb=>{L[c].push(cb);cb(S[c].map(x=>({...x})));return()=>L[c]=L[c].filter(f=>f!=cb)};
- const put=(c,x)=>{S[c]=[...S[c].filter(y=>y.id!=x.id),{...x,at:Date.now(),by:'demo'}]},del=(c,id)=>{S[c]=S[c].filter(y=>y.id!=id)};
+ const put=(c,x)=>{S[c]=[...S[c].filter(y=>y.id!=x.id),{...x,at:Date.now()+Math.random(),by:'demo'}]},del=(c,id)=>{S[c]=S[c].filter(y=>y.id!=id)};
  const login=()=>{user={email:'demo@example.com',name:'試用者',role};ucb(user)};
- return {demo:true,onUser(cb){ucb=cb;login()},signIn:async()=>login(),signOut:async()=>{user=null;ucb(null)},setRole(r){role=r;login()},
+ return globalThis.__demo={demo:true,S,onUser(cb){ucb=cb;login()},signIn:async()=>login(),signOut:async()=>{user=null;ucb(null)},setRole(r){role=r;login()},
   watchSongs:w('songs'),watchDrafts:w('drafts'),watchMembers:w('members'),
-  async saveDraft(d){put('drafts',d);fire('drafts')},
+  async saveDraft(d,{base}={}){const o=S.drafts.find(x=>x.id==d.id);if(base!==undefined&&o?.at!==base)throw Object.assign(Error('conflict'),{code:'conflict',by:o?.by});put('drafts',d);const at=S.drafts.find(x=>x.id==d.id).at;fire('drafts');return at},
   async publish(l){for(const {ok,edited,...s} of l){put('songs',s);del('drafts',s.id)}fire('songs');fire('drafts')},
   async unpublish(s){put('drafts',{...s,ok:false,edited:true});del('songs',s.id);fire('songs');fire('drafts')},
   async deleteDraft(id){del('drafts',id);fire('drafts')},
