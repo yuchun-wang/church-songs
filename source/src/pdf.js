@@ -16,7 +16,7 @@ export async function makePdf(songs,step=0,simp=false){const [{PDFDocument,Stand
  const face=simp?'NotoSansSC':'NotoSansTC';let raw=await load(face+'-common');const small=(fk.default||fk).create(raw);
  if([...new Set(text)].some(c=>c.trim()&&!small.hasGlyphForCodePoint(c.codePointAt(0))))raw=await load(face);
  const F=await d.embedFont(await cut(raw,text).catch(e=>(console.warn(e),raw)),{subset:false}),B=await d.embedFont(StandardFonts.HelveticaBold);
- const Lt=t=>t.replace(/♭/g,'b').replace(/♯/g,'#').replace(/[^\x20-\x7e]/g,''),ink=rgb(.13,.05,.07),blue=rgb(.04,.38,.66),soft=rgb(.45,.32,.35);
+ const Lt=t=>t.replace(/♭/g,'b').replace(/♯/g,'#').replace(/[^\x20-\x7e]/g,''),ink=rgb(.1,.1,.1),blue=rgb(.49,.35,.12),soft=rgb(.42,.42,.42);
  const X0=48,WD=595-96,memo={};const fw=t=>memo[t]??=F.widthOfTextAtSize(t,100)/100,bw=t=>B.widthOfTextAtSize(Lt(t),82)/100;
  for(const s of songs){const k=keyOf(s.key,step),secs=parse(s.text);
   const rows=z=>{const R=[];for(const x of secs){if(x.n)R.push({h:z*2.1,n:x.n});for(const l of x.l){

@@ -14,7 +14,7 @@ export function parse(text){const S=[{n:'',l:[]}];text.split('\n').forEach((l,i)
   else if(l.trim()[0]=='|')S[S.length-1].l.push({i,b:l.split('|').map(x=>x.trim()).filter(Boolean)});
   else S[S.length-1].l.push(/\[/.test(l)?{i,...parseLine(l)}:{i,t:l})});return S.filter(s=>s.n||s.l.length)}
 let cx;const W=(t,f)=>{cx??=document.createElement('canvas').getContext('2d');cx.font=f;return cx.measureText(t).width/100};
-const cw=t=>W(t,'700 82px Arial,sans-serif'),tw=t=>W(t,'100px "Noto Sans TC","Noto Sans CJK TC",sans-serif');
+const cw=t=>W(t,'800 82px Nunito,Arial,sans-serif'),tw=t=>W(t,'100px Huninn,"Noto Sans TC",sans-serif');
 // Each chord is centred over its character; a character moves right only when two chords would touch.
 export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[];let x=0,end=-9;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
    const w=cw(c),b=ch?tw(ch):w,pad=Math.max(0,end+.22-(x+b/2-w/2));x+=pad;out.push({ch,i,x,pad,c,q,w,b});end=x+b/2+w/2;x+=b};
@@ -26,10 +26,12 @@ export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[];let x=0,end=-9;const
    else if(ch)put(ch,i);
    i+=Math.max(1,[...ch].length)}
   return {g:out,w:Math.max(x,end)}}
-function row(o,n,k,ed,mark){const {g}=lay(o,n,k,cw,tw,ed);let h='';
-  for(const s of g){const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
+function row(o,n,k,ed,mark){const {g}=lay(o,n,k,cw,tw,ed);let h='',u=false;// a phrase stays together: lines break at the gaps between phrases
+  const gap=s=>{if(ed)return;const w=!s.ch&&!s.c||s.ch&&!s.ch.trim();if(w==u)h+=(u=!w)?'<span class="u">':'</span>'};
+  for(const s of g){gap(s);const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
    if(!s.c){h+=ed&&s.ch.trim()?`<span class="c"${at}>${E(s.ch)}</span>`:E(s.ch);continue}
    h+=`<span class="c${s.ch?'':' s'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.w.toFixed(2)}em`}"><i${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:mark?.has(o.i+':'+s.q)?' class="un"':''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
+  if(u)h+='</span>';
   if(ed)h+=`<span class="c end" data-l="${o.i}" data-p="${[...o.t].length}">＋</span>`;
   return `<div class="row">${h}</div>`}
 export function sheet(song,n,ed,mark){const k=keyOf(song.key,n);
