@@ -2,6 +2,7 @@ import {importHtml,issues,VERSION} from './convert.js';
 import {checked,untouched} from './checked.js';
 import {ask} from './reviewed.js';
 import {importHtml as importV2} from './convert-v2.js';
+import {importHtml as importV4} from './convert-v4.js';
 const ROOT='譜',SKIP=/未編排/;
 const API='https://www.googleapis.com/drive/v3/files',ALL='supportsAllDrives=true&includeItemsFromAllDrives=true';
 export const idOf=u=>(u.match(/\/(?:folders|d)\/([\w-]{15,})/)||u.match(/[?&]id=([\w-]{15,})/)||u.match(/^([\w-]{15,})$/)||[])[1];
@@ -29,6 +30,12 @@ export async function runImport({drive,link,known,save,progress}){
  const work=async()=>{while(i<docs.length){const f=docs[i++],old=known(f.id);
    if(old&&old.mod===f.mod&&old.v===VERSION)R.same++;else if(old?.edited&&old.draft)R.kept.push(old.title);
    else try{const html=await drive.html(f.id),s=importHtml(html,f.name),was=importV2(html,f.name).text,sameDoc=old&&old.mod===f.mod;
+     // Same Doc, read before by version 4: only the lines nobody touched take the new positions; marks and approval stay.
+     if(sameDoc&&old.v===4){const a=importV4(html,f.name).text.split('\n'),b=s.text.split('\n'),o=old.text.split('\n');
+       if(o.length!==a.length||a.length!==b.length){R.kept.push(old.title);continue}
+       const text=o.map((l,k)=>l===a[k]?b[k]:l).join('\n');if(text===old.text){R.same++;continue}
+       const {draft,...rest}=old,ok=draft?!!old.ok:true;if(ok)R.ready++;
+       await save({...rest,text,v:VERSION,edited:!!old.edited,ok});R.updated++;continue}
      if(untouched(was))s.unsure=ask(f.name,s.unsure);
      if(sameDoc&&old.v>=3&&old.text===s.text)s.unsure=s.unsure.filter(u=>old.unsure?.includes(u));// already confirmed on the site
      if(sameDoc&&old.text!==was&&old.text!==s.text&&!untouched(old.text)){R.kept.push(old.title);continue}// changed by hand on the site

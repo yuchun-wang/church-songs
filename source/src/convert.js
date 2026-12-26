@@ -1,6 +1,6 @@
 // A chord belongs to the character whose left edge is nearest. Checked on 11,589 chords: starts cluster at the
 // left edge and thin out evenly on both sides, and repeated lines agree best with the split at mid-character.
-export const VERSION=4; // raise when a fix changes positions: unedited songs are then read again on the next import
+export const VERSION=5; // raise when a fix changes positions: unedited songs are then read again on the next import
 // Turns a Google Docs HTML export into song text. Chords are positioned in the Doc with spaces,
 // so each one is matched to a character by measuring both lines with the Doc's own fonts.
 const W={RB:'248,258,320,616,562,732,622,175,342,348,431,567,197,276,264,413,562,562,562,562,562,562,562,562,562,562,242,211,508,549,523,473,898,652,623,651,656,568,553,681,713,272,552,627,539,873,713,688,631,688,616,594,597,648,637,887,627,601,599,265,411,265,418,451,309,544,562,523,564,530,348,562,551,243,239,507,243,877,552,570,562,568,339,516,327,551,484,751,496,473,496,338,244,338,680',AR:'278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584',AB:'278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584'};
@@ -47,7 +47,7 @@ export function toLines(P,unsure=[]){const out=[];let pend=null;const flush=()=>
   if(t.includes('|')&&!CJ.test(t)){flush();out.push(t.trim().replace(/\s+/g,' '));continue}
   if(isChords(t)){flush();pend=[];const X=xs(l);
    for(const m of t.matchAll(/\S+/g)){const w=m[0];if(/^\d$/.test(w)&&pend.length){pend[pend.length-1][1]+=w;continue}if(/^[-–(),]+$/.test(w))continue;
-    let o=m.index;for(const c of splitChords(w)||[w]){pend.push([X[o],c]);o+=c.length}}continue}
+    let o=m.index;for(const c of splitChords(w)||[w]){pend.push([X[o],c,X[o+c.length]-X[o]]);o+=c.length}}continue}
   if(SEC.test(t)&&t.trim().length<30){flush();out.push('#'+t.trim());continue}
   if(!pend){out.push(t.trim().replace(/ {2,}/g,' '));continue}
   const e=Math.max(...l.filter(x=>x[0].trim()).map(x=>x[1].z)),X=xs(l),A=Array.from({length:l.length+1},()=>[]);
@@ -55,8 +55,13 @@ export function toLines(P,unsure=[]){const out=[];let pend=null;const flush=()=>
   const cand=[],gap=[];for(let i=0;i<=last;i++)if(l[i][0].trim())cand.push(i);
   for(const m of t.slice(0,last+1).matchAll(/ {3,}/g))for(let i=m.index+1;i<m.index+m[0].length;i++)gap.push(i);
   const near=(a,p,d)=>a.reduce((b,i)=>Math.abs(X[i]+d-p)<Math.abs(X[b]+d-p)?i:b,a[0]);let prev=0,n=-1;
-  for(const [p,c] of pend){let b;n++;const d=cand.map((i,k)=>[Math.abs(X[i]-p),k,i]).sort((a,b)=>a[0]-b[0]),tie=d[1]&&d[1][0]-d[0][0]<.12*e&&d[1][0]<e;if(p>X[last+1]+.24*e)b=last+1;else{b=near(cand,p,0);
-    if(b==last&&p>X[b]+.84*e)b=last+1;else if(gap.length&&Math.abs(X[b]+.136*e-p)>.72*e){const g=near(gap,p,0);if(Math.abs(X[g]-p)<.4*e)b=g}}
+  // A chord that starts on the right part of the last character of a phrase is played after it. It goes to whichever
+  // drawing is nearer to the Doc: centred over the character, or right behind it. A wide chord (Em7) switches sooner than G.
+  const late=(b,p,cw)=>(b==last||/^\s\s/.test(t.slice(b+1,b+3)))&&p-X[b]>(CJ.test(t[b])?Math.max(.5*e,.75*e-cw/4):b==last?Math.max(.5*e,X[b+1]-X[b]):1e9);
+ 
+  for(const [p,c,cw] of pend){let b;n++;const d=cand.map((i,k)=>[Math.abs(X[i]-p),k,i]).sort((a,b)=>a[0]-b[0]),tie=d[1]&&d[1][0]-d[0][0]<.12*e&&d[1][0]<e;if(p>X[last+1]+.24*e)b=last+1;else{b=near(cand,p,0);
+    let g=-1;if(b!=last&&gap.length&&Math.abs(X[b]+.136*e-p)>.72*e){g=near(gap,p,0);if(Math.abs(X[g]-p)>=.4*e)g=-1}
+    if(g>=0)b=g;else if(late(b,p,cw))b++}
    b=Math.max(b,prev);prev=b;A[b].push(c);if(tie)unsure.push({i:out.length,n,d:b==d[0][2]?d[1][1]-d[0][1]:0})}
   let s='';for(let i=0;i<=last+1;i++){s+=A[i].map(c=>'['+c+']').join('');if(i<=last)s+=t[i]}
   out.push(s.replace(/ {2,}/g,'  ').trimEnd());pend=null}
