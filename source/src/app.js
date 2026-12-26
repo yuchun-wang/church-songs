@@ -49,18 +49,24 @@ const el=h=>{const d=document.createElement('div');d.innerHTML=h;return d.firstE
 
 function home(){const G=[...new Set(songs.map(s=>s.group))].sort(cmp);if(grp&&!G.includes(grp))grp='';const W=songs.filter(look).length;if(!W)todo=false;
  nv={q:el(`<label class="q">${FIND}<input type="search" id="q" value="${E(q)}" aria-label="搜尋歌名、歌詞、團體或專輯" placeholder="歌名、歌詞、團體或專輯"></label>`)};shell();
- app.innerHTML=`<main class="in hm"><div class="side">${G.length?['',...G].map(g=>`<button class="slot" data-g="${E(g)}" aria-pressed="${g==grp}"><span>${E(g||'全部')}</span><b>${g?songs.filter(s=>s.group==g).length:songs.length}</b></button>`).join(''):''}${W?`<button class="td" id="td" aria-pressed="${todo}"><span>和弦要確認</span><b>${W}</b></button>`:''}</div><div class="cn"><span id="ab"></span><div id="list" aria-live="polite"></div></div></main>`;
+ app.innerHTML=`<main class="in hm"><div class="side">${G.length?['',...G].map(g=>`<button class="slot" data-g="${E(g)}" aria-pressed="${g==grp}"><span title="${E(g)}">${E(cut(g||'全部')[0])}</span><b>${g?songs.filter(s=>s.group==g).length:songs.length}</b></button>`).join(''):''}${W?`<button class="td" id="td" aria-pressed="${todo}"><span>和弦要確認</span><b>${W}</b></button>`:''}</div><div class="cn"><span id="ab"></span><div id="list" aria-live="polite"></div></div></main>`;
  app.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{grp=b.dataset.g;alb='';app.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g==grp));list()});
  if($('td'))$('td').onclick=()=>{todo=!todo;$('td').setAttribute('aria-pressed',todo);list()};$('q').oninput=e=>{q=e.target.value;list()};list()}
+// "如同橄欖樹 Like An Olive Tree - 2026" -> the Chinese name, and the rest for small print
+const cut=n=>{const m=String(n).match(/^(.*[\u3400-\u9fff][^\sA-Za-z0-9-]*)\s*(.*)$/);return m?[m[1],m[2].replace(/^[-–\s]+/,'')]:[n,'']};
+// names stay on one line: a long one is set a little smaller, and only wraps when that is not enough
+function oneLine(){const L=[...document.querySelectorAll('#list .t,#list h2 .m,.sg h1,.sh h1,.eh h1')];for(const e of L){e.style.fontSize='';e.style.whiteSpace=''}
+ L.map(e=>[e,e.clientWidth,e.scrollWidth,parseFloat(getComputedStyle(e).fontSize)]).filter(x=>x[1]&&x[2]>x[1]).forEach(([e,w,s,z])=>{const f=Math.floor(z*w/s*10)/10-.2,min=e.matches('h1')?20:14;if(f<min)e.style.whiteSpace='normal';e.style.fontSize=Math.max(f,min)+'px'})}
+let olT;addEventListener('resize',()=>{clearTimeout(olT);olT=setTimeout(oneLine,120)});document.fonts?.ready.then(()=>songs&&oneLine());
 const idx=new WeakMap(),find=s=>{let x=idx.get(s);if(!x)idx.set(s,x=[norm(s.title+s.en),norm(s.group)+'\n'+norm(s.album),norm(words(s.text))]);return x};
 function list(){const Q=norm(q),A=grp?[...new Set(songs.filter(s=>s.group==grp).map(s=>s.album))].filter(Boolean).sort(cmp):[];
  $('ab').innerHTML=A.length>1?`<select id="al" aria-label="專輯"><option value="">全部專輯</option>${A.map(a=>`<option${a==alb?' selected':''}>${E(a)}</option>`).join('')}</select>`:'';if($('al'))$('al').onchange=e=>{alb=e.target.value;list()};
  const S=sorted(songs.filter(s=>(!todo||look(s))&&(!grp||s.group==grp)&&(!alb||s.album==alb)&&(!Q||find(s).some(x=>x.includes(Q)))));let h='',last=null;
- const item=(s,sub)=>`<li><a href="#s/${E(s.id)}"><span><small class="k">${E(keyOf(s.key,0))||'&nbsp;'}</small><span class="t">${E(s.title)}</span>${sub?`<em>${E(sub)}</em>`:''}</span><span class="tags">${look(s)?`<small class="w">${look(s)} 個</small>`:''}</span></a></li>`;
- const old=!Q&&!grp&&!todo?seen.map(i=>songs.find(s=>s.id==i)).filter(Boolean).slice(0,3):[];if(old.length)h=`<section class="old"><h2>最近看過</h2><ul>${old.map(s=>item(s)).join('')}</ul></section>`;
- for(const s of S){const a=s.group+'\n'+s.album;if(a!==last){h+=(last!==null?'</ul>':'')+`<h2>${E(s.album||s.group)}${s.album&&!grp?`<small>${E(s.group)}</small>`:''}</h2><ul>`;last=a}
+ const item=(s,sub)=>`<li><a href="#s/${E(s.id)}"><span><small class="k">${E(keyOf(s.key,0))||'&nbsp;'}${look(s)?`<span class="w">${look(s)} 個和弦要確認</span>`:''}</small><span class="t">${E(s.title)}</span>${sub?`<em>${E(sub)}</em>`:''}</span></a></li>`;
+ const old=!Q&&!grp&&!todo?seen.map(i=>songs.find(s=>s.id==i)).filter(Boolean).slice(0,3):[];if(old.length)h=`<section class="old"><h2><span class="m">最近看過</span></h2><ul>${old.map(s=>item(s)).join('')}</ul></section>`;
+ for(const s of S){const a=s.group+'\n'+s.album;if(a!==last){const [m,r]=cut(s.album||s.group),c=S.filter(x=>x.group==s.group&&x.album==s.album).length;h+=(last!==null?'</ul>':'')+`<h2><span class="m">${E(m)}</span>${r?`<small>${E(r)}</small>`:''}<small class="n">${s.album&&!grp?E(cut(s.group)[0])+'，':''}${c} 首</small></h2><ul>`;last=a}
   h+=item(s,Q&&!find(s)[0].includes(Q)&&!find(s)[1].includes(Q)&&words(s.text).split('\n').find(l=>norm(l).includes(Q)))}
- $('list').innerHTML=S.length?h+'</ul>':songs.length?'<p>找不到符合的詩歌，換個關鍵字試試。</p>':`<p>還沒有上架的詩歌。${can('editor')?'<a href="#edit">到編輯頁匯入</a>':''}</p>`;script()}
+ $('list').innerHTML=S.length?h+'</ul>':songs.length?'<p>找不到符合的詩歌，換個關鍵字試試。</p>':`<p>還沒有上架的詩歌。${can('editor')?'<a href="#edit">到編輯頁匯入</a>':''}</p>`;script();oneLine()}
 
 const album=s=>sorted(songs.filter(x=>x.group==s.group&&x.album==s.album));
 const tempo=s=>[s.bpm&&`每分鐘 ${E(s.bpm)} 拍`,s.time&&E(s.time)].filter(Boolean).join('，');
@@ -112,7 +118,7 @@ function left(cur){const D=sorted(drafts),N={};D.forEach(d=>N[stat(d)]=(N[stat(d
  <div id="list"><ul class="one">${D.filter(d=>!filt||stat(d)==filt).map(d=>`<li><a href="#d/${E(d.id)}"${d.id==cur?' aria-current="true"':''}><span><span class="t">${E(d.title)}</span><em>${E([d.group,d.album].filter(Boolean).join('，'))}${live(d.id)?'（修改中，舊版仍在架上）':''}</em></span><span class="tags">${flags(d).filter(f=>f!='缺和弦').map(f=>`<small class="w">${E(f)}</small>`).join('')}<small>${stat(d)}</small></span></a></li>`).join('')}</ul>${D.length?'':'<p>目前沒有待處理的歌。</p>'}</div><button id="new">手動新增一首</button>`}
 let lt=0;
 function bindLeft(cur){const box=app.querySelector('.lt');box.scrollTop=lt;box.onscroll=()=>{lt=box.scrollTop};
- app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filt=filt==b.dataset.f?'':b.dataset.f;lt=0;box.innerHTML=left(cur);bindLeft(cur)});
+ app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filt=filt==b.dataset.f?'':b.dataset.f;lt=0;box.innerHTML=left(cur);bindLeft(cur);oneLine()});
  $('new').onclick=async()=>{const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(await guard(()=>st.saveDraft({id,title:'新歌',en:'',artist:'',group:grp||'未分類',album:'',key:'C',bpm:'',time:'4/4',yt:'',src:'',mod:'',text:'#Verse\n[C]在這裡輸入歌詞',ok:false,edited:true,unsure:[]})))location.hash='d/'+id};
  if($('pub'))$('pub').onclick=async()=>{const r=ready();if(await sure(`把已核對的 ${r.length} 首上架？成員會馬上看到。`,'上架')&&await guard(()=>st.publish(r)))say(`${r.length} 首已上架`)}}
 function importer(){nv={back:'#',title:'匯入與編輯',q:view==importer.v&&nv.q?.id=='im'?nv.q:el(`<form id="im"><input id="lk" required aria-label="雲端連結" placeholder="貼上 Google 雲端的資料夾或文件連結"${st.demo?' value="試用模式會匯入三首範例"':''}><button class="main">匯入</button></form>`)};importer.v=view;shell();
@@ -167,7 +173,7 @@ function route(ev){if(!me){view='login';app.innerHTML=head(cfg.siteName,'請用�
  if(a!='d')work=null;if(view=='home'&&a)scroll=scrollY;const key=a=='s'||a=='p'?id:h;if(key!=pk){step=0;pk=key}
  const want=a=='s'?'song':a=='p'?'stage':a=='d'&&can('editor')?'draft':a=='edit'&&can('editor')?'edit':a=='members'&&can('admin')?'members':'home';view=want;
  if((want=='edit'||want=='draft')&&!dReady){app.innerHTML=head('匯入與編輯','載入中…','#');shell();prev=h;needDrafts();return}
- document.body.dataset.v=want;({song:()=>song(id),stage:()=>stage(id),draft:()=>draft(id),edit,members:memberPage,home})[want]();script();
+ document.body.dataset.v=want;({song:()=>song(id),stage:()=>stage(id),draft:()=>draft(id),edit,members:memberPage,home})[want]();script();oneLine();
  document.title=zh((want=='song'||want=='stage')&&songs.find(s=>s.id==id)?.title||cfg.siteName);if(h!=prev)scrollTo(0,want=='home'?scroll:0);prev=h;awake()}
 // Live updates must not wipe what someone is typing.
 const refresh=()=>{shell();if($('dlg').open)return;if(view=='draft'&&work)return;if(view=='stage'){return route()}if(view=='edit'&&(runImport.busy||document.activeElement?.id=='lk'))return;if(view=='members'&&['em','nm'].includes(document.activeElement?.id)&&document.activeElement.value)return;if(view=='home'&&document.activeElement?.id=='q'){list();return}route()};
