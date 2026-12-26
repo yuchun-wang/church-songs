@@ -1,5 +1,6 @@
 import {importHtml,issues,VERSION} from './convert.js';
 import {checked,untouched} from './checked.js';
+import {ask} from './reviewed.js';
 import {importHtml as importV2} from './convert-v2.js';
 const ROOT='譜',SKIP=/未編排/;
 const API='https://www.googleapis.com/drive/v3/files',ALL='supportsAllDrives=true&includeItemsFromAllDrives=true';
@@ -28,6 +29,8 @@ export async function runImport({drive,link,known,save,progress}){
  const work=async()=>{while(i<docs.length){const f=docs[i++],old=known(f.id);
    if(old&&old.mod===f.mod&&old.v===VERSION)R.same++;else if(old?.edited&&old.draft)R.kept.push(old.title);
    else try{const html=await drive.html(f.id),s=importHtml(html,f.name),was=importV2(html,f.name).text,sameDoc=old&&old.mod===f.mod;
+     if(untouched(was))s.unsure=ask(f.name,s.unsure);
+     if(sameDoc&&old.v>=3&&old.text===s.text)s.unsure=s.unsure.filter(u=>old.unsure?.includes(u));// already confirmed on the site
      if(sameDoc&&old.text!==was&&old.text!==s.text&&!untouched(old.text)){R.kept.push(old.title);continue}// changed by hand on the site
      if(sameDoc&&old.text===s.text&&String(old.unsure||'')===String(s.unsure)){R.same++;continue}
      const has=/\[[A-G]/.test(s.text),ok=has&&checked(was);if(!has)R.nochord++;
