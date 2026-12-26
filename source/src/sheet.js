@@ -16,11 +16,11 @@ export function parse(text){const S=[{n:'',l:[]}];text.split('\n').forEach((l,i)
 let cx;const W=(t,f)=>{cx??=document.createElement('canvas').getContext('2d');cx.font=f;return cx.measureText(t).width/100};
 const cw=t=>W(t,'800 82px Nunito,Arial,sans-serif'),tw=t=>W(t,'100px Huninn,"Noto Sans TC",sans-serif');
 // Each chord is centred over its character; a character moves right only when two chords would touch.
-export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[];let x=0,end=-9;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
+export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[],at=new Set(o.c.map(c=>c[0]));let x=0,end=-9;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
    const w=cw(c),b=ch?tw(ch):w,pad=Math.max(0,end+.22-(x+b/2-w/2));x+=pad;out.push({ch,i,x,pad,c,q,w,b});end=x+b/2+w/2;x+=b};
   for(let i=0;i<=a.length;){const cs=o.c.map((c,q)=>[...c,q]).filter(c=>c[0]===i);
    for(let j=0;j<cs.length-1;j++)put('',i,tr(cs[j][1],n,k),cs[j][2]);
-   let ch=a[i]??'';if(cs.length&&ch&&!ed){let j=i+1;if(/[A-Za-z]/.test(ch))while(/[A-Za-z']/.test(a[j]||''))ch+=a[j++]}
+   let ch=a[i]??'';if(cs.length&&ch&&!ed){let j=i+1;if(/[A-Za-z]/.test(ch))while(/[A-Za-z']/.test(a[j]||'')&&!at.has(j))ch+=a[j++]}
    if(cs.length&&!ch.trim()){const c=cs[cs.length-1];put('',i,tr(c[1],n,k),c[2]);if(ch)put(ch,i)}
    else if(cs.length){const c=cs[cs.length-1];put(ch,i,tr(c[1],n,k),c[2])}
    else if(ch)put(ch,i);
