@@ -15,4 +15,5 @@ export function safeStore(st,{build,look,onStop,wait=15000,now=Date.now}){let st
   async saveDraft(d,opt){const live=look('drafts',d.id);if(same(live,d))return live.at;allow(d,live);return net(()=>st.saveDraft(stamp(d),opt))},
   async publish(l){l.forEach(d=>allow({...d,ok:'live'},look('songs',d.id)));return net(()=>st.publish(l.map(stamp)))},
   async unpublish(d){allow({...d,ok:'off'},look('songs',d.id));return net(()=>st.unpublish(stamp(d)))},
+  rebuild:()=>net(()=>st.rebuild()),
   deleteDraft:id=>net(()=>st.deleteDraft(id)),setMember:(...a)=>net(()=>st.setMember(...a)),removeMember:a=>net(()=>st.removeMember(a))}}

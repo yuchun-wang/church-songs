@@ -1,3 +1,4 @@
+import {slim} from './pub.js';
 // Trial mode: nothing leaves the browser. The songs below were written for this demo.
 const T=(title,en,key,bpm,group,album,text)=>({title,en,artist:'試用範例',key,bpm,time:'4/4',group,album,yt:'',text});
 const A=[
@@ -9,12 +10,12 @@ const dw=.278*12,doc=(head,rows)=>'<style>.c1{font-weight:700;font-size:12pt;fon
 const FILES={'demo-file-000001':['路的盡頭',doc(['Original Key:E','BPM:68','Time:4/4','路的盡頭 / Where the Road Ends','試用範例'],['Verse','[E]這條路[B]走了很久  [C#m]鞋底沾滿[A]塵土','[E]遠遠看見[B]一盞燈  [A]有人[B]等我','Chorus','[E]路的盡頭[G#m]是家  [A]門一直[B]開著'])],
  'demo-file-000002':['海邊的早晨',doc(['Original Key:70','BPM:C','Time:4/4','海邊的早晨 / By the Sea','試用範例'],['Verse','[C]浪花一層[G]一層  [Am]推向沙[F]灘','[C]我聽見風[G]在說  [F]不要[G]著[C]急'])],
  'demo-file-000003':['還沒有和弦的歌',doc(['Original Key:F','BPM:80','Time:4/4','還沒有和弦的歌','試用範例'],['Verse','這一首只有歌詞','等同工把和弦補上來'])]};
-export function demoStore(){let role='admin',user=null,ucb=()=>{};const S={songs:A.map(x=>({...x})),drafts:[],members:[{id:'editor@example.com',name:'範例編輯',role:'editor'},{id:'member@example.com',name:'範例成員',role:'viewer'}]},L={songs:[],drafts:[],members:[]};
+export function demoStore(){let role='admin',user=null,ucb=()=>{};const S={songs:A.map(x=>({...x})),drafts:[],members:[{id:'editor@example.com',name:'範例編輯',role:'editor'}]},L={songs:[],drafts:[],members:[]};
  const fire=c=>L[c].forEach(f=>f(S[c].map(x=>({...x})))),w=c=>cb=>{L[c].push(cb);cb(S[c].map(x=>({...x})));return()=>L[c]=L[c].filter(f=>f!=cb)};
  const put=(c,x)=>{S[c]=[...S[c].filter(y=>y.id!=x.id),{...x,at:Date.now()+Math.random(),by:'demo'}]},del=(c,id)=>{S[c]=S[c].filter(y=>y.id!=id)};
  const login=()=>{user={email:'demo@example.com',name:'試用者',role};ucb(user)};
- return globalThis.__demo={demo:true,S,onUser(cb){ucb=cb;login()},signIn:async()=>login(),signOut:async()=>{user=null;ucb(null)},setRole(r){role=r;login()},
-  watchSongs:w('songs'),watchDrafts:w('drafts'),watchMembers:w('members'),
+ return globalThis.__demo={demo:true,S,onUser(cb){ucb=cb;login()},signIn:async()=>login(),signOut:async()=>{user=null;ucb(null)},setRole(r){role=r||'admin';if(r)login();else{user=null;ucb(null)}},
+  watchSongs:w('songs'),watchPublic:cb=>w('songs')(l=>cb(l.map(slim))),async rebuild(){return{n:0,songs:S.songs.length}},watchDrafts:w('drafts'),watchMembers:w('members'),
   async saveDraft(d,{base}={}){const o=S.drafts.find(x=>x.id==d.id);if(base!==undefined&&o?.at!==base)throw Object.assign(Error('conflict'),{code:'conflict',by:o?.by});put('drafts',d);const at=S.drafts.find(x=>x.id==d.id).at;fire('drafts');return at},
   async publish(l){for(const {ok,edited,...s} of l){put('songs',s);del('drafts',s.id)}fire('songs');fire('drafts')},
   async unpublish(s){put('drafts',{...s,ok:false,edited:true});del('songs',s.id);fire('songs');fire('drafts')},

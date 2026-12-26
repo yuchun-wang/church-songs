@@ -9,7 +9,7 @@ const BUILD=typeof __BUILD__=='number'?__BUILD__:0;
 const $=i=>document.getElementById(i),app=$('app');
 const norm=s=>toSimp(s||'').replace(/\s/g,'').replace(/祢|妳/g,'你').replace(/衪|他/g,'祂').toLowerCase();
 const cmp=new Intl.Collator('zh-Hant',{numeric:true}).compare;
-const ROLE={viewer:'一般成員',editor:'編輯',admin:'管理員'};
+const ROLE={editor:'編輯',admin:'管理員'};
 let st,me,songs=null,drafts=[],dReady=false,dSub=false,members=[],subs=[],q='',grp='',alb='',fs=19,step=0,hide=false,files=null,view='',scroll=0,work=null,imp=null,filt='',todo=false;
 let simp=false,th='',seen=[],nv={},lastNav='',pz=0,pk='',lock=null;
 try{fs=+localStorage.getItem('fs')||19;simp=localStorage.getItem('zh')=='s';th=localStorage.getItem('th')||'';seen=JSON.parse(localStorage.getItem('seen')||'[]')}catch(e){}
@@ -40,10 +40,11 @@ function bindLooks(){$('zh').onclick=()=>{simp=!simp;keep('zh',simp?'s':'t');aga
 document.addEventListener('click',e=>{const b=e.target.closest('[data-m]'),t=b&&$(b.dataset.m);document.querySelectorAll('.pop.open').forEach(x=>{if(x!=t&&!(x.classList.contains('stay')&&x.contains(e.target)))x.classList.remove('open')});if(t)t.classList.toggle('open')});
 document.addEventListener('keydown',e=>e.key=='Escape'&&document.querySelectorAll('.pop.open').forEach(x=>x.classList.remove('open')));
 const head=(t,sub='',back='')=>{nv={back};return `<header class="top in"><h1>${E(t)}</h1><p>${sub}</p></header>`};
-function shell(){const n=drafts.length,links=(can('editor')?`<a href="#edit">匯入與編輯${n?`<b>${n}</b>`:''}</a>`:'')+(can('admin')?'<a href="#members">成員</a>':'')+(st.demo?`<label>試用身分 <select id="as">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${me?.role==k?' selected':''}>${v}</option>`).join('')}</select></label>`:me?`<button id="out">登出</button>`:'');
+const signIn=()=>guard(st.signIn,'沒有登入成功，請再試一次。');
+function shell(){const n=drafts.length,links=(can('editor')?`<a href="#edit">匯入與編輯${n?`<b>${n}</b>`:''}</a>`:'')+(can('admin')?'<a href="#members">成員</a>':'')+(st.demo?`<label>試用身分 <select id="as">${[['','訪客'],...Object.entries(ROLE)].map(([k,v])=>`<option value="${k}"${(me?.role||'')==k?' selected':''}>${v}</option>`).join('')}</select></label>`:me?`<button id="out">登出</button>`:me===null?'<button id="in">編輯登入</button>':'');
  const h=view=='stage'?'':`<div class="in">${nv.back!==undefined&&nv.back!==''?`<a class="ic" href="${nv.back}" aria-label="返回">${BACK}</a>`:''}${nv.bare?'':`<a class="brand" href="${nv.title?'#edit':'#'}">${E(nv.title||cfg.siteName)}</a>`}<span id="qs"></span><div class="tl">${looks()}${nv.extra||''}${links&&!nv.extra?`<button class="ic ph" data-m="mnu" aria-label="選單">${LINES}</button><div id="mnu" class="pop">${links}</div>`:''}</div></div>`;
  if(h!=lastNav){const f=nv.q?.contains(document.activeElement)&&document.activeElement;lastNav=h;$('nav').innerHTML=h;$('nav').hidden=!h;if(h)bindLooks();
-  if($('as'))$('as').onchange=e=>{st.setRole(e.target.value)};if($('out'))$('out').onclick=()=>st.signOut();if(f&&nv.q){$('qs').replaceChildren(nv.q);f.focus()}}
+  if($('as'))$('as').onchange=e=>{st.setRole(e.target.value)};if($('out'))$('out').onclick=()=>st.signOut();if($('in'))$('in').onclick=signIn;if(f&&nv.q){$('qs').replaceChildren(nv.q);f.focus()}}
  const s=$('qs');if(s&&s.firstChild!=(nv.q||null))s.replaceChildren(...(nv.q?[nv.q]:[]))}
 const el=h=>{const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild};
 
@@ -85,7 +86,7 @@ function song(id){const s=songs.find(x=>x.id==id);if(!s){app.innerHTML=head('找
  if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()};$('og').onclick=()=>{step=0;draw()}}$('prt').onclick=()=>print();$('sm').onclick=()=>size(-2);$('lg').onclick=()=>size(2);$('ch').onclick=()=>{hide=!hide;draw()};
  $('dl').onclick=()=>down([s],s.title+(ok?' - '+keyOf(s.key,step):'')+'.pdf',step);$('da').onclick=()=>down(L,(s.album||s.group)+'.pdf',0);
  if($('ed'))$('ed').onclick=async()=>{await needDrafts();if(drafts.some(d=>d.id==id)||await guard(()=>st.saveDraft({...s,ok:false,edited:true})))location.hash='d/'+id};
- if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，成員就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
+ if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，大家就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
 // Printing shows the sheet as it is on screen (key, chords on or off), sized to fit one A4 page when it can.
 const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';return}
  let z=19;h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>900&&(z-=.5)>=13);h.style.width=''};
@@ -120,7 +121,7 @@ let lt=0;
 function bindLeft(cur){const box=app.querySelector('.lt');box.scrollTop=lt;box.onscroll=()=>{lt=box.scrollTop};
  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filt=filt==b.dataset.f?'':b.dataset.f;lt=0;box.innerHTML=left(cur);bindLeft(cur);oneLine()});
  $('new').onclick=async()=>{const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(await guard(()=>st.saveDraft({id,title:'新歌',en:'',artist:'',group:grp||'未分類',album:'',key:'C',bpm:'',time:'4/4',yt:'',src:'',mod:'',text:'#Verse\n[C]在這裡輸入歌詞',ok:false,edited:true,unsure:[]})))location.hash='d/'+id};
- if($('pub'))$('pub').onclick=async()=>{const r=ready();if(await sure(`把已核對的 ${r.length} 首上架？成員會馬上看到。`,'上架')&&await guard(()=>st.publish(r)))say(`${r.length} 首已上架`)}}
+ if($('pub'))$('pub').onclick=async()=>{const r=ready();if(await sure(`把已核對的 ${r.length} 首上架？大家會馬上看到。`,'上架')&&await guard(()=>st.publish(r)))say(`${r.length} 首已上架`)}}
 function importer(){nv={back:'#',title:'匯入與編輯',q:view==importer.v&&nv.q?.id=='im'?nv.q:el(`<form id="im"><input id="lk" required aria-label="雲端連結" placeholder="貼上 Google 雲端的資料夾或文件連結"${st.demo?' value="試用模式會匯入三首範例"':''}><button class="main">匯入</button></form>`)};importer.v=view;shell();
  $('im').onsubmit=async e=>{e.preventDefault();if(runImport.busy)return;runImport.busy=true;const link=$('lk').value;let back='';const pr=t=>{imp=t;if($('pr')){$('pr').hidden=false;$('pr').innerHTML=t}};
   try{const drive=await st.drive();pr('讀取資料夾…');const r=await runImport({drive,link,save:st.saveDraft,known:id=>{const d=drafts.find(x=>x.id==id);return d?{...d,draft:true}:songs.find(x=>x.id==id)},progress:p=>pr(p.stage=='list'?`找到 ${p.n} 個檔案…`:`已讀 ${p.n} / ${p.of} 首`)});
@@ -157,18 +158,20 @@ function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d
  $('ok').onclick=async()=>{const b=issues(w).filter(x=>x=='缺和弦'||x=='Key 和 BPM 填反');if(b.length)return say('要先處理：'+b.join('、'));const L=sorted(drafts),k=L.findIndex(d=>d.id==id),n=[...L.slice(k+1),...L.slice(0,k)].find(d=>stat(d)=='待核對');if(await save(true)){work=null;say(n?'已核對，換下一首':'全部核對完了');location.hash=n?'d/'+n.id:'edit'}};
  $('rm').onclick=async()=>{if(await sure(live(id)?`放棄「${w.title}」的修改？架上的版本不會變。`:`刪除「${w.title}」？刪掉後無法復原，但可以從雲端重新匯入。`,live(id)?'放棄修改':'刪除')&&await guard(()=>st.deleteDraft(id))){work=null;location.hash='edit'}};draw()}
 
-function memberPage(){const H=head('成員','一般成員可以看和下載；編輯可以匯入和修改；管理員可以上架和管理成員。','#');shell();app.innerHTML=H+`<main class="in"><form id="add" class="card"><label for="em">加入成員</label><div class="line"><input id="em" type="email" required placeholder="Google 帳號的 Email"><input id="nm" placeholder="姓名" aria-label="姓名"><select id="rl" aria-label="權限">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="main">加入</button></div></form><div id="list"><ul class="one">${[...members].sort((a,b)=>cmp(a.name||a.id,b.name||b.id)).map(m=>`<li><div><span>${E(m.name||m.id)}<em>${E(m.id)}</em></span><span class="tags"><select data-m="${E(m.id)}" aria-label="${E(m.name||m.id)} 的權限"${m.id==me.email?' disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${m.role==k?' selected':''}>${v}</option>`).join('')}</select>${m.id==me.email?'':`<button data-x="${E(m.id)}">移除</button>`}</span></div></li>`).join('')}</ul></div></main>`;
+function memberPage(){const H=head('成員','有連結的人不用登入就能看和下載。編輯可以匯入和修改；管理員還可以上架和管理成員。','#');shell();app.innerHTML=H+`<main class="in"><form id="add" class="card"><label for="em">加入成員</label><div class="line"><input id="em" type="email" required placeholder="Google 帳號的 Email"><input id="nm" placeholder="姓名" aria-label="姓名"><select id="rl" aria-label="權限">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="main">加入</button></div></form><div id="list"><ul class="one">${members.filter(m=>ROLE[m.role]).sort((a,b)=>cmp(a.name||a.id,b.name||b.id)).map(m=>`<li><div><span>${E(m.name||m.id)}<em>${E(m.id)}</em></span><span class="tags"><select data-m="${E(m.id)}" aria-label="${E(m.name||m.id)} 的權限"${m.id==me.email?' disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${m.role==k?' selected':''}>${v}</option>`).join('')}</select>${m.id==me.email?'':`<button data-x="${E(m.id)}">移除</button>`}</span></div></li>`).join('')}</ul></div><p class="note">如果沒登入的人看到的歌跟這裡不一樣，按一下就會重新整理。</p><button id="rb">更新公開歌譜</button></main>`;
+ $('rb').onclick=async e=>{e.target.disabled=true;let r;await guard(async()=>r=await st.rebuild());setTimeout(()=>e.target.disabled=false,r?6e4:0);if(r)say(r.n?`公開歌譜更新好了，共 ${r.songs} 首`:`公開歌譜已經是最新的，共 ${r.songs} 首`)};
  $('add').onsubmit=async e=>{e.preventDefault();const m=$('em').value.trim().toLowerCase();if(await guard(()=>st.setMember(m,$('rl').value,$('nm').value.trim())))say('已加入')};
  app.querySelectorAll('[data-m]').forEach(s=>s.onchange=async()=>{const m=members.find(x=>x.id==s.dataset.m);if(await guard(()=>st.setMember(m.id,s.value,m.name||'')))say('權限已更新');else memberPage()});
- app.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{if(await sure(`移除 ${b.dataset.x}？他就不能再看歌譜了。`,'移除'))guard(()=>st.removeMember(b.dataset.x))})}
+ app.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{if(await sure(`移除 ${b.dataset.x}？他就不能再編輯了，還是可以看歌譜。`,'移除'))guard(()=>st.removeMember(b.dataset.x))})}
 
 // unpublished songs are only read once someone opens the edit page
 let dWait=[];const needDrafts=()=>new Promise(y=>{if(dReady)return y();dWait.push(y);if(dSub)return;dSub=true;subs.push(st.watchDrafts(d=>{drafts=d;dReady=true;dWait.splice(0).forEach(f=>f());refresh()},e=>{console.error(e);say('資料沒有載入成功，請重新整理。')}))});
 let prev='';
-function route(ev){if(!me){view='login';app.innerHTML=head(cfg.siteName,'請用教會登記的 Google 帳號登入。')+'<main class="in"><p><button id="in" class="main">用 Google 登入</button></p></main>';shell();$('in').onclick=()=>guard(st.signIn,'沒有登入成功，請再試一次。');script();return}
- if(!me.role){view='none';app.innerHTML=head(me.error?'連不上資料庫':'還沒有權限',me.error?'請檢查網路後重新整理。':`請管理員把 ${E(me.email)} 加入成員。`);shell();return}
+function route(ev){
  if(!songs){app.innerHTML=head(cfg.siteName,'載入中…');shell();return}
  const h=decodeURIComponent(location.hash.slice(1)),[a,...r]=h.split('/'),id=r.join('/');
+ // only the edit pages ask for an account; everything else is open to anyone with the link
+ if(!me?.role&&['edit','d','members'].includes(a)){view='login';app.innerHTML=me?head(me.error?'連不上資料庫':'沒有編輯權限',me.error?'請檢查網路後重新整理。':`請管理員把 ${E(me.email)} 加入成員。看歌譜不用登入。`,'#'):head('編輯登入','編輯和管理員請用登記的 Google 帳號登入。看歌譜不用登入。','#')+'<main class="in"><p><button id="in2" class="main">用 Google 登入</button></p></main>';shell();if($('in2'))$('in2').onclick=signIn;prev=h;script();return}
  if(ev=='nav'&&work&&work.dirty&&h!='d/'+work.id){const w=work;history.replaceState(null,'','#d/'+w.id);sure('修改還沒儲存，要離開嗎？','不儲存，離開').then(y=>{if(y){work=null;location.hash=h;if(!h)route('nav')}});return}
  if(a!='d')work=null;if(view=='home'&&a)scroll=scrollY;const key=a=='s'||a=='p'?id:h;if(key!=pk){step=0;pk=key}
  const want=a=='s'?'song':a=='p'?'stage':a=='d'&&can('editor')?'draft':a=='edit'&&can('editor')?'edit':a=='members'&&can('admin')?'members':'home';view=want;
@@ -187,7 +190,7 @@ document.fonts?.load('800 20px Nunito','G').then(()=>['song','stage'].includes(v
 setInterval(fresh,6e5);document.addEventListener('visibilitychange',()=>document.hidden||fresh());
 addEventListener('offline',()=>bar('現在沒有網路，修改會存不進去。'));addEventListener('online',()=>bar(''));
 (async()=>{st=cfg.firebase?(await import('./store-firebase.js')).firebaseStore(cfg.firebase):demoStore();st=safeStore(st,{build:BUILD,look:(c,id)=>(c=='songs'?songs:drafts)?.find(x=>x.id==id),onStop:w=>bar(STOP[w])});$('demo').hidden=!st.demo;
- st.onUser(u=>{subs.forEach(f=>f());subs=[];me=u;songs=null;drafts=[];dReady=dSub=false;members=[];work=null;route();if(!u?.role)return;const err=e=>{console.error(e);say('資料沒有載入成功，請重新整理。')};
-  subs.push(st.watchSongs(s=>{songs=s;refresh()},err));if(can('admin'))subs.push(st.watchMembers(m=>{members=m;refresh()},err))});
+ st.onUser(u=>{subs.forEach(f=>f());subs=[];me=u;songs=null;drafts=[];dReady=dSub=false;members=[];work=null;route();if(u&&!u.role)say(u.error?'連不上資料庫，請檢查網路後重新整理。':'這個帳號沒有編輯權限，可以繼續看歌譜。');const err=e=>{console.error(e);say('資料沒有載入成功，請重新整理。')};
+  subs.push((u?.role?st.watchSongs:st.watchPublic)(s=>{songs=s;refresh()},err));if(can('admin'))subs.push(st.watchMembers(m=>{members=m;refresh()},err))});
  addEventListener('hashchange',()=>route('nav'));addEventListener('beforeunload',e=>{if(work?.dirty)e.preventDefault()});
  if(self.claude?.use)claude.use('downloads').then(x=>files=x).catch(()=>{})})();

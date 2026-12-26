@@ -11,9 +11,14 @@ service cloud.firestore {
       return isOwner() || (signedIn() && exists(/databases/$(db)/documents/members/$(mail())) && role() in list);
     }
 
-    // 已上架的歌：成員可以看，只有管理員能改
+    // 公開版歌譜：有連結的人都能看，不含任何 Email；只有管理員能改
+    match /public/{id} {
+      allow read: if true;
+      allow write: if hasRole(['admin']);
+    }
+    // 已上架的歌（含修改紀錄）：編輯和管理員可以看，只有管理員能改
     match /songs/{id} {
-      allow read: if hasRole(['viewer', 'editor', 'admin']);
+      allow read: if hasRole(['editor', 'admin']);
       allow write: if hasRole(['admin']);
     }
     // 還沒上架的歌：編輯和管理員
@@ -25,7 +30,7 @@ service cloud.firestore {
       allow get: if signedIn() && (mail() == email || hasRole(['admin']));
       allow list: if hasRole(['admin']);
       allow create, update: if hasRole(['admin']) && !(email in owners()) && email == email.lower()
-        && request.resource.data.role in ['viewer', 'editor', 'admin'];
+        && request.resource.data.role in ['editor', 'admin'];
       allow delete: if hasRole(['admin']);
     }
   }
