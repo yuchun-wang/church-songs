@@ -1,4 +1,4 @@
-let RIGHT=false;export const setRight=v=>{RIGHT=v};
+let ANCHOR=0;export const setAnchor=v=>{ANCHOR=v};
 export const VERSION=3; // raise when a fix changes positions: unedited songs are then read again on the next import
 // Turns a Google Docs HTML export into song text. Chords are positioned in the Doc with spaces,
 // so each one is matched to a character by measuring both lines with the Doc's own fonts.
@@ -35,7 +35,7 @@ function settle(out,unsure){const L=out.map(l=>l[0]!='|'&&l[0]!='#'&&l.includes(
   L.forEach((l,i)=>{if(!l||i==u.i||!l.len||l.seq!==me.seq||bad.has(i+':'+u.n))return;const v=phrase(l,l.c[u.n][0]);if(v)P.forEach((p,j)=>{if(p&&p.i==v.i&&p.z==v.z&&p.off==v.off)votes.add(j)})});
   const free=x=>(me.c[u.n+1]?.[0]??1e9)>=x&&(me.c[u.n-1]?.[0]??-1)<=x,ev=votes.size==1?[...votes][0]:-1;log.push([ev,u.d,free(n+u.d)]);
   if(ev==0)continue;
-  if(u.d&&free(n+u.d)&&(ev==1||RIGHT&&u.d==1)){mv.push([u.i,u.n,n+u.d]);if(ev==1)continue}
+  if(u.d&&free(n+u.d)&&ev==1){mv.push([u.i,u.n,n+u.d]);continue}
   keep.push(u.i+':'+u.n)}
  for(const [i,q,to] of mv){const {c,t}=L[i];let k=0,p=t.length;for(let j=0;j<t.length;j++)if(t[j].trim()&&k++===to){p=j;break}
   c[q]=[to,c[q][1],p];let r='';for(let j=0;j<=t.length;j++)r+=c.filter(x=>x[2]===j).map(x=>'['+x[1]+']').join('')+(t[j]??'');out[i]=r}
@@ -54,7 +54,7 @@ export function toLines(P,unsure=[]){const out=[];let pend=null;const flush=()=>
   const cand=[],gap=[];for(let i=0;i<=last;i++)if(l[i][0].trim())cand.push(i);
   for(const m of t.slice(0,last+1).matchAll(/ {3,}/g))for(let i=m.index+1;i<m.index+m[0].length;i++)gap.push(i);
   const near=(a,p,d)=>a.reduce((b,i)=>Math.abs(X[i]+d-p)<Math.abs(X[b]+d-p)?i:b,a[0]);let prev=0,n=-1;
-  for(const [p,c] of pend){let b;n++;const d=cand.map((i,k)=>[Math.abs(X[i]+.136*e-p),k,i]).sort((a,b)=>a[0]-b[0]),tie=d[1]&&d[1][0]-d[0][0]<.12*e&&d[1][0]<e;if(p>X[last+1]+.24*e)b=last+1;else{b=near(cand,p,.136*e);
+  for(const [p,c] of pend){let b;n++;const d=cand.map((i,k)=>[Math.abs(X[i]+ANCHOR*e-p),k,i]).sort((a,b)=>a[0]-b[0]),tie=d[1]&&d[1][0]-d[0][0]<.12*e&&d[1][0]<e;if(p>X[last+1]+.24*e)b=last+1;else{b=near(cand,p,ANCHOR*e);
     if(b==last&&p>X[b]+.84*e)b=last+1;else if(gap.length&&Math.abs(X[b]+.136*e-p)>.72*e){const g=near(gap,p,0);if(Math.abs(X[g]-p)<.4*e)b=g}}
    b=Math.max(b,prev);prev=b;A[b].push(c);if(tie)unsure.push({i:out.length,n,d:b==d[0][2]?d[1][1]-d[0][1]:0})}
   let s='';for(let i=0;i<=last+1;i++){s+=A[i].map(c=>'['+c+']').join('');if(i<=last)s+=t[i]}
