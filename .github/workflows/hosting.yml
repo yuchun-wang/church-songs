@@ -1,0 +1,20 @@
+name: 上線到 Firebase
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: hosting
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: google-github-actions/auth@v3
+        with:
+          # No stored key: Google trusts this repository's main branch (set up by source/setup-hosting.sh).
+          workload_identity_provider: projects/707990738530/locations/global/workloadIdentityPools/github/providers/church-songs
+          service_account: site-deploy@church-songs-4b217.iam.gserviceaccount.com
+      - run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project church-songs-4b217 --non-interactive
