@@ -2,7 +2,7 @@
   "hosting": {
     "site": "church-songs-4b217",
     "public": ".",
-    "ignore": ["firebase.json", "firebase-debug.log", "**/.*", "**/node_modules/**", "source/**", "README.md", "gha-creds-*.json"],
+    "ignore": ["firebase.json", "firebase-debug.log", "**/.*", ".git/**", ".github/**", "**/node_modules/**", "source/**", "README.md", "gha-creds-*.json"],
     "headers": [
       {"source": "**", "headers": [{"key": "Cache-Control", "value": "no-cache"}, {"key": "X-Robots-Tag", "value": "noindex, nofollow"}]},
       {"source": "/app/**", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
