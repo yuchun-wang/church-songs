@@ -65,7 +65,7 @@ function browse(){const now=[songs,simp,me?.role];if(app.firstElementChild?.matc
  $('srt').onclick=()=>{byName=!byName;list()};if($('td'))$('td').onclick=()=>{todo=!todo;$('td').setAttribute('aria-pressed',todo);list()};
  $('q').oninput=e=>{q=e.target.value;list()};list();app.querySelector('.mid').scrollTop=top;if(typing){$('q').focus();$('q').setSelectionRange(q.length,q.length)}return true}
 const mark=()=>app.querySelectorAll('#list li>a').forEach(a=>a.getAttribute('href')=='#s/'+cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
-const recent=()=>seen.map(i=>songs.find(s=>s.id==i)).filter(Boolean);
+const recent=()=>seen.map(i=>songs?.find(s=>s.id==i)).filter(Boolean);
 function home(){nv={bare:true};cur='';shell();if(!browse())list();
  const R=recent().slice(0,6);app.querySelector('.pane').innerHTML=`<div class="none"><p>${songs?'從左邊選一首歌。':'載入中…'}</p>${R.length?`<h2>最近看過</h2><ul>${R.map(s=>`<li><a href="#s/${E(s.id)}">${E(s.title)}<b>${E(keyOf(s.key,0))}</b></a></li>`).join('')}</ul>`:''}</div>`}
 // "如同橄欖樹 Like An Olive Tree - 2026" -> the Chinese name, and the rest for small print
@@ -75,7 +75,7 @@ function oneLine(){const L=[...document.querySelectorAll('#list .t,#list h2 .m,.
  L.map(e=>[e,e.clientWidth,e.scrollWidth,parseFloat(getComputedStyle(e).fontSize)]).filter(x=>x[1]&&x[2]>x[1]).forEach(([e,w,s,z])=>{const f=Math.floor(z*w/s*10)/10-.2,min=e.matches('h1')?20:14;if(f<min)e.style.whiteSpace='normal';e.style.fontSize=Math.max(f,min)+'px'})}
 let olT;addEventListener('resize',()=>{clearTimeout(olT);olT=setTimeout(oneLine,120)});document.fonts?.ready.then(()=>songs&&oneLine());
 const idx=new WeakMap(),find=s=>{let x=idx.get(s);if(!x)idx.set(s,x=[norm(s.title+s.en),norm(s.group)+'\n'+norm(s.album),norm(words(s.text))]);return x};
-function list(){const box=app.querySelector('.mid'),was=box.scrollTop,Q=norm(q),A=grp?[...new Set(songs.filter(s=>s.group==grp).map(s=>s.album))].filter(Boolean).sort(cmp):[];
+function list(){const box=app.querySelector('.mid'),was=box.scrollTop,Q=norm(q),A=grp&&songs?[...new Set(songs.filter(s=>s.group==grp).map(s=>s.album))].filter(Boolean).sort(cmp):[];
  $('ab').innerHTML=A.length>1?`<select id="al" aria-label="專輯"><option value="">全部專輯</option>${A.map(a=>`<option${a==alb?' selected':''}>${E(a)}</option>`).join('')}</select>`:'';if($('al'))$('al').onchange=e=>{alb=e.target.value;list()};
  let S=sorted((songs||[]).filter(s=>(!todo||look(s))&&(!ky||(k=>ky=='其他'?!KEYS.includes(k):k==ky)(keyOf(s.key,0)))&&(!grp||s.group==grp)&&(!alb||s.album==alb)&&(!Q||find(s).some(x=>x.includes(Q)))));let h='',last=null;
  if(byName)S=S.sort((a,b)=>cmp(a.title,b.title));$('cnt').textContent=S.length+' 首';$('srt').textContent=byName?'依歌名排':'依專輯排';$('srt').setAttribute('aria-label',byName?'目前依歌名排，按一下改成依專輯排':'目前依專輯排，按一下改成依歌名排');
