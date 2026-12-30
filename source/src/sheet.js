@@ -14,9 +14,11 @@ export function parse(text){const S=[{n:'',l:[]}];text.split('\n').forEach((l,i)
   else if(l.trim()[0]=='|')S[S.length-1].l.push({i,b:l.split('|').map(x=>x.trim()).filter(Boolean)});
   else S[S.length-1].l.push(/\[/.test(l)?{i,...parseLine(l)}:{i,t:l})});return S.filter(s=>s.n||s.l.length)}
 let cx;const W=(t,f)=>{cx??=document.createElement('canvas').getContext('2d');cx.font=f;return cx.measureText(t).width/100};
-const cw=t=>W(t,'800 82px Nunito,Arial,sans-serif'),tw=t=>W(t,'100px Huninn,"Noto Sans TC",sans-serif');
-// Each chord is centred over its character; a character moves right only when two chords would touch.
-export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[],at=new Set(o.c.map(c=>c[0]));let x=0,end=-9;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
+export const face={text:'GenWan,"Noto Serif TC",serif'};
+const cw=t=>W(t,'500 82px Jost,Arial,sans-serif'),tw=t=>W(t,'500 100px '+face.text);
+// Each chord is centred over its character; a character moves right only when two chords would touch,
+// or when a long first chord would run off the left edge.
+export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[],at=new Set(o.c.map(c=>c[0]));let x=0,end=-1.1;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
    const w=cw(c),b=ch?tw(ch):w,pad=Math.max(0,end+.22-(x+b/2-w/2));x+=pad;out.push({ch,i,x,pad,c,q,w,b});end=x+b/2+w/2;x+=b};
   for(let i=0;i<=a.length;){const cs=o.c.map((c,q)=>[...c,q]).filter(c=>c[0]===i);
    for(let j=0;j<cs.length-1;j++)put('',i,tr(cs[j][1],n,k),cs[j][2]);
