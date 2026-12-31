@@ -81,6 +81,8 @@ dialog{border:0;border-radius:2px;background:var(--bg);color:var(--ink);padding:
  .stage .tp{display:none}.stage{padding-top:12px}.sh .btn{padding-inline:12px}.st{gap:14px}
  .top{padding-top:14px}.top p{font-size:15px}.card{margin-inline:-20px;padding:16px 20px 20px}.line #em{flex-basis:100%}.line .main{flex:1 0 100%;min-height:48px}body[data-v=members] #list li>*{gap:8px}body[data-v=members] .tags{gap:2px;max-width:none}[data-x]{min-width:44px;padding:0 4px}body[data-v=members] .tags:not(:has([data-x])){padding-right:46px}}
 @media screen and (max-width:480px){.sh .tl{margin-left:0;gap:6px}}
+@media screen{:root[data-theme=light] body:not([data-v=home],[data-v=song]) #nav{background:linear-gradient(90deg,#d3c3b699,#d3c3b61a),#d3c3b6 url(img/top-l.webp) center/cover;border-bottom:1px solid #b9a69566}:root[data-theme=light] #nav{color:var(--ink)}:root[data-theme=light] #nav :is(.brand,h1){color:#1e2f3a}:root[data-theme=light] #nav :is(#mnu b,b.sb){color:var(--chord)}:root[data-theme=light] #nav :focus-visible{outline-color:var(--chord)}}
+@media screen and (max-width:1079px){:root[data-theme=light] .hero,:root[data-theme=light] .sg{color:#1e2f3a;background:linear-gradient(90deg,#d3c3b699,#d3c3b61a),#d3c3b6 url(img/top-l.webp) center/cover}:root[data-theme=light] .sg p{color:#4b4a44}:root[data-theme=light] .sg .k{color:var(--chord)}:root[data-theme=light] .sg .rl{background:#9a6a37}}
 @media screen and (min-width:1080px) and (max-height:830px){.side{background:linear-gradient(#141e25a8,#141e25a8),#1e2f3a url(img/side.webp) center/cover}}
 @media screen and (min-width:1080px){:root[data-theme=light] .side{color:#1c2429;background:linear-gradient(90deg,#d3c3b699,#d3c3b61a),#d3c3b6 url(img/side-l.webp) center/cover;border-right:1px solid #b9a69566}:root[data-theme=light] .side h1{color:#1e2f3a;text-shadow:none}:root[data-theme=light] .side .hero::after{background:#9a6a37}:root[data-theme=light] .side .slot b{color:#4b4a44}:root[data-theme=light] .side .slot[aria-pressed=true],:root[data-theme=light] .side .slot[aria-pressed=true] b{color:#6f4316}}
 @page{size:A4;margin:14mm}
@@ -89,5 +91,5 @@ dialog{border:0;border-radius:2px;background:var(--bg);color:var(--ink);padding:
 <div id="demo" hidden><div class="in">試用版：歌是範例，修改只留在這個畫面，重新整理就會還原。</div></div>
 <div id="stop" role="alert" hidden><div class="in"><span></span> <button onclick="location.reload()">重新整理</button></div></div>
 <nav id="nav"></nav><div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script type="module" src="app/app.js?v=1798686116700"></script>
+<script type="module" src="app/app.js?v=1798687002908"></script>
 </body></html>

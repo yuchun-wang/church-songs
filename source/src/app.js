@@ -14,7 +14,7 @@ const ROLE={editor:'編輯',admin:'管理員'};
 let st,me,songs=null,drafts=[],dReady=false,dSub=false,members=[],subs=[],q='',grp='',alb='',fs=19,step=0,hide=false,files=null,view='',scroll=0,work=null,imp=null,filt='',todo=false;
 let simp=false,th='',seen=[],nv={},lastNav='',pz=0,pk='',lock=null,ky='',byName=false,cur='',from='',lightStage=false,sig=[];
 try{fs=+localStorage.getItem('fs')||19;simp=localStorage.getItem('zh')=='s';th=localStorage.getItem('th')||'';lightStage=localStorage.getItem('sl')=='1';seen=JSON.parse(localStorage.getItem('seen')||'[]')}catch(e){}
-const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},sysDark=matchMedia('(prefers-color-scheme:dark)'),isDark=()=>view=='stage'?!lightStage:th?th=='d':sysDark.matches,paint=()=>document.documentElement.dataset.theme=isDark()?'dark':'light';
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},sysDark=matchMedia('(prefers-color-scheme:dark)'),isDark=()=>view=='stage'?!lightStage:th?th=='d':sysDark.matches,paint=()=>{const d=isDark();document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#1e2f3a':'#d3c3b6'};
 paint();sysDark.addEventListener?.('change',()=>{paint();lastNav='';refresh()});
 // 簡體 is only a way of showing: what is stored, imported and edited stays 繁體.
 const zh=s=>simp?toSimp(s):s,shown=s=>simp?{...s,title:zh(s.title),en:zh(s.en||''),group:zh(s.group),album:zh(s.album),text:zh(s.text)}:s;
