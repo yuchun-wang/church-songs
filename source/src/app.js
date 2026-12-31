@@ -11,7 +11,7 @@ const norm=s=>toSimp(s||'').replace(/\s/g,'').replace(/祢|妳/g,'你').replace(
 const cmp=new Intl.Collator('zh-Hant',{numeric:true}).compare;
 const ROLE={editor:'編輯',admin:'管理員'};
 let st,me,songs=null,drafts=[],dReady=false,dSub=false,members=[],subs=[],q='',grp='',alb='',fs=19,step=0,hide=false,files=null,view='',scroll=0,work=null,imp=null,filt='',todo=false;
-let simp=false,th='',seen=[],nv={},lastNav='',pz=0,pk='',lock=null,ky='',byName=false,cur='',lightStage=false,sig=[];
+let simp=false,th='',seen=[],nv={},lastNav='',pz=0,pk='',lock=null,ky='',byName=false,cur='',from='',lightStage=false,sig=[];
 try{fs=+localStorage.getItem('fs')||19;simp=localStorage.getItem('zh')=='s';th=localStorage.getItem('th')||'';lightStage=localStorage.getItem('sl')=='1';seen=JSON.parse(localStorage.getItem('seen')||'[]')}catch(e){}
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},sysDark=matchMedia('(prefers-color-scheme:dark)'),isDark=()=>view=='stage'?!lightStage:th?th=='d':sysDark.matches,paint=()=>document.documentElement.dataset.theme=isDark()?'dark':'light';
 paint();sysDark.addEventListener?.('change',()=>{paint();lastNav='';refresh()});
@@ -88,12 +88,15 @@ function list(){const box=app.querySelector('.mid'),was=box.scrollTop,Q=norm(q),
 
 const album=s=>sorted(songs.filter(x=>x.group==s.group&&x.album==s.album));
 const tempo=s=>[s.bpm&&`${E(s.bpm)} 拍`,s.time&&E(s.time)].filter(Boolean).join('，');
+// A song on the shelf with a newer version not published yet. Drafts are not read just for this: it shows once the edit page has loaded them.
+const waiting=id=>{const d=can('editor')&&drafts.find(x=>x.id==id);if(!d)return '';const y=stat(d)=='已核對';
+ return `<div class="note wt"><p>${y?`這首有改好的新版，還沒上架。下面和大家看到的都是舊版。${can('admin')?'':'請管理員上架。'}`:'這首有修改還沒核對完成。下面和大家看到的都是舊版。'}</p><div><a class="btn" href="#d/${E(id)}">${y?'看新版':'繼續修改'}</a>${y&&can('admin')?'<button id="p1" class="main">上架這首</button>':''}</div></div>`};
 function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.innerHTML=head('找不到這首歌','可能已經下架。','#');shell();return}
  if(seen[0]!=id){seen=[id,...seen.filter(x=>x!=id)].slice(0,6);keep('seen',JSON.stringify(seen))}
  const L=album(s),i=L.findIndex(x=>x.id==id),p=L[i-1],n=L[i+1],ok=!!keyOf(s.key,0),yt=/^[\w-]{11}$/.test(s.yt)?s.yt:'',v=shown(s);
  nv={back:'#',bare:true,extra:`<a class="tx lis" target="_blank" rel="noopener" href="${yt?'https://www.youtube.com/watch?v='+yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(s.group+' '+s.title)}">${PLAY}${yt?'聽原曲':'找原曲'}</a>`};shell();cur=id;const fresh=browse();mark();if(fresh||ev=='nav'&&!prev.startsWith('s/'))app.querySelector('#list [aria-current]')?.scrollIntoView({block:'nearest'});
  const P=app.querySelector('.pane');if(ev=='nav')P.scrollTop=0;P.innerHTML=`<header class="sg"><div class="tt"><h1>${E(s.title)}</h1><i class="rl"></i><p><span>${[E(s.group)+(s.album?`《${E(s.album)}》`:''),tempo(s)&&`<span>${tempo(s)}</span>`].filter(Boolean).join('，')}<span id="nk"></span></span>${nv.extra}</p></div><b class="k" id="k2"></b></header>
- <div class="sm">${look(s)?`<p class="note">黃色底的 ${look(s)} 個和弦，原稿剛好放在兩個字中間，請唱唱看位置對不對。要改請到右下角選單按「修改」，看完按「核對完成」再上架，黃色就會消失。這段只有編輯和管理員看得到。</p>`:''}<div id="sheet"></div><div class="nav">${p?`<a href="#s/${E(p.id)}">上一首：${E(p.title)}</a>`:'<i></i>'}${n?`<a href="#s/${E(n.id)}">下一首：${E(n.title)}</a>`:''}</div></div>
+ <div class="sm">${waiting(id)}${look(s)?`<p class="note">黃色底的 ${look(s)} 個和弦，原稿剛好放在兩個字中間，請唱唱看位置對不對。要改請到右下角選單按「修改」，看完按「核對完成」再上架，黃色就會消失。這段只有編輯和管理員看得到。</p>`:''}<div id="sheet"></div><div class="nav">${p?`<a href="#s/${E(p.id)}">上一首：${E(p.title)}</a>`:'<i></i>'}${n?`<a href="#s/${E(n.id)}">下一首：${E(n.title)}</a>`:''}</div></div>
  <div class="dock"><div class="in">${ok?`<span class="grp"><button id="dn" class="ic" aria-label="降半音">−</button><output id="ky"></output><button id="up" class="ic" aria-label="升半音">+</button></span><button id="og" class="fl" hidden>回到原調 ${E(keyOf(s.key,0))}</button>`:'<i></i>'}
  <button class="tx" data-m="zm">字級</button><a class="btn main" href="#p/${E(id)}">演奏</a><button class="ic" data-m="mn" aria-label="更多">${DOTS}</button>
  <div id="zm" class="pop stay row2"><button id="sm" aria-label="縮小字">小一點</button><button id="lg" aria-label="放大字">大一點</button></div>
@@ -102,7 +105,9 @@ function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.inne
  const size=d=>{fs=Math.min(34,Math.max(14,fs+d));keep('fs',fs);draw()};
  if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()};$('og').onclick=()=>{step=0;draw()}}$('prt').onclick=()=>print();$('sm').onclick=()=>size(-2);$('lg').onclick=()=>size(2);$('ch').onclick=()=>{hide=!hide;draw()};
  $('dl').onclick=()=>down([s],s.title+(ok?' - '+keyOf(s.key,step):'')+'.pdf',step);$('da').onclick=()=>down(L,(s.album||s.group)+'.pdf',0);
- if($('ed'))$('ed').onclick=async()=>{await needDrafts();if(drafts.some(d=>d.id==id)||await guard(()=>st.saveDraft({...s,ok:false,edited:true})))location.hash='d/'+id};
+ if($('ed'))$('ed').onclick=async()=>{await needDrafts();if(drafts.some(d=>d.id==id)||await guard(()=>st.saveDraft({...s,ok:false,edited:true}))){from=id;location.hash='d/'+id}};
+ P.querySelectorAll('.wt a').forEach(a=>a.onclick=()=>{from=id});
+ if($('p1'))$('p1').onclick=async()=>{const d=drafts.find(x=>x.id==id);if(d&&stat(d)=='已核對'&&await sure(`把「${d.title}」的新版上架？大家會馬上看到。`,'上架')&&await guard(()=>st.publish([d])))say('新版已上架')};
  if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，大家就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
 // Printing shows the sheet as it is on screen (key, chords on or off), sized to fit one A4 page when it can.
 const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';return}
@@ -133,7 +138,7 @@ const ready=()=>drafts.filter(d=>stat(d)=='已核對');
 function left(cur){const D=sorted(drafts),N={};D.forEach(d=>N[stat(d)]=(N[stat(d)]||0)+1);if(filt&&!N[filt])filt='';const r=ready().length;
  return `<p id="pr" role="status"${imp||!cur?'':' hidden'}>${imp||'貼上資料夾連結就會連同子資料夾一起讀。只讀取，不會改到原稿。'}</p>
  <div class="find">${['待核對','已核對','缺和弦'].filter(k=>N[k]).map(k=>`<button class="chip" data-f="${k}" aria-pressed="${filt==k}">${k} ${N[k]}</button>`).join('')}</div>${can('admin')&&r?`<button id="pub" class="main">上架已核對的 ${r} 首</button>`:''}
- <div id="list"><ul class="one">${D.filter(d=>!filt||stat(d)==filt).map(d=>`<li><a href="#d/${E(d.id)}"${d.id==cur?' aria-current="true"':''}><span><span class="t">${E(d.title)}</span><em>${E([d.group,d.album].filter(Boolean).join('，'))}${live(d.id)?'（修改中，舊版仍在架上）':''}</em></span><span class="tags">${flags(d).filter(f=>f!='缺和弦').map(f=>`<small class="w">${E(f)}</small>`).join('')}<small>${stat(d)}</small></span></a></li>`).join('')}</ul>${D.length?'':'<p>目前沒有待處理的歌。</p>'}</div><button id="new">手動新增一首</button>`}
+ <div id="list"><ul class="one">${D.filter(d=>!filt||stat(d)==filt).map(d=>`<li><a href="#d/${E(d.id)}"${d.id==cur?' aria-current="true"':''}><span><span class="t">${E(d.title)}</span><em>${E([d.group,d.album].filter(Boolean).join('，'))}${live(d.id)?stat(d)=='已核對'?'（新版還沒上架，架上是舊版）':'（修改中，架上是舊版）':''}</em></span><span class="tags">${flags(d).filter(f=>f!='缺和弦').map(f=>`<small class="w">${E(f)}</small>`).join('')}<small>${stat(d)}</small></span></a></li>`).join('')}</ul>${D.length?'':'<p>目前沒有待處理的歌。</p>'}</div><button id="new">手動新增一首</button>`}
 let lt=0;
 function bindLeft(cur){const box=app.querySelector('.lt');box.scrollTop=lt;box.onscroll=()=>{lt=box.scrollTop};
  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filt=filt==b.dataset.f?'':b.dataset.f;lt=0;box.innerHTML=left(cur);bindLeft(cur);oneLine()});
@@ -148,10 +153,10 @@ function importer(){nv={back:'#',title:'匯入與編輯',q:view==importer.v&&nv.
 function edit(){importer();app.innerHTML=`<main class="in two list"><div class="lt">${left()}</div><div class="rt none"><p>從左邊選一首歌來核對或修改。</p></div></main>`;bindLeft()}
 
 function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d){app.innerHTML=head('找不到這首歌','可能已經上架或刪除。','#edit');shell();return}work={...d,unsure:[...(d.unsure||[])],undo:[],dirty:false,raw:false,pick:null}}
- const w=work,orig=w.src&&!st.demo?`<a class="tx" target="_blank" rel="noopener" href="https://docs.google.com/document/d/${E(w.src)}/edit">對照原稿</a>`:'',F=[['title','歌名'],['en','英文歌名'],['group','團體'],['album','專輯'],['key','Key'],['bpm','BPM'],['time','拍號'],['yt','YouTube 連結']],swap=()=>issues(w).includes('Key 和 BPM 填反');
- importer();nv.back='#edit';nv.song=[w.title,keyOf(w.key,0)];shell();
- app.innerHTML=`<main class="in two"><div class="lt">${left(id)}</div><div class="rt"><div class="eh"><div class="st"><b class="k">${E(keyOf(w.key,0))}</b><h1>${E(w.title)}</h1></div><div class="bar"><span id="msg" role="status"></span>${orig}<button id="rw" class="tx"></button><button id="ud" class="tx">復原</button><button id="rm" class="tx">刪除</button><button id="sv">儲存</button><button id="ok" class="main">核對完成</button></div></div>
- <div class="fr"><p id="fl"></p>${orig}</div><div class="fields">${F.map(([k,l])=>`<label>${l}<input data-k="${k}" value="${E(w[k])}"${k=='group'||k=='album'?` list="l-${k}"`:''}></label>`).join('')}${['group','album'].map(k=>`<datalist id="l-${k}">${[...new Set([...songs,...drafts].map(s=>s[k]))].filter(Boolean).map(v=>`<option value="${E(v)}">`).join('')}</datalist>`).join('')}</div>
+ const w=work,orig=w.src&&!st.demo?`<a class="tx" target="_blank" rel="noopener" href="https://docs.google.com/document/d/${E(w.src)}/edit">對照原稿</a>`:'',home=live(id)?`<a class="tx" href="#s/${E(id)}">回到歌譜</a>`:'',F=[['title','歌名'],['en','英文歌名'],['group','團體'],['album','專輯'],['key','Key'],['bpm','BPM'],['time','拍號'],['yt','YouTube 連結']],swap=()=>issues(w).includes('Key 和 BPM 填反');
+ importer();nv.back=from==id&&live(id)?'#s/'+id:'#edit';nv.song=[w.title,keyOf(w.key,0)];shell();
+ app.innerHTML=`<main class="in two"><div class="lt">${left(id)}</div><div class="rt"><div class="eh"><div class="st"><b class="k">${E(keyOf(w.key,0))}</b><h1>${E(w.title)}</h1></div><div class="bar"><span id="msg" role="status"></span>${home}${orig}<button id="rw" class="tx"></button><button id="ud" class="tx">復原</button><button id="rm" class="tx">刪除</button><button id="sv">儲存</button><button id="ok" class="main">核對完成</button></div></div>
+ <div class="fr"><p id="fl"></p>${home}${orig}</div><div class="fields">${F.map(([k,l])=>`<label>${l}<input data-k="${k}" value="${E(w[k])}"${k=='group'||k=='album'?` list="l-${k}"`:''}></label>`).join('')}${['group','album'].map(k=>`<datalist id="l-${k}">${[...new Set([...songs,...drafts].map(s=>s[k]))].filter(Boolean).map(v=>`<option value="${E(v)}">`).join('')}</datalist>`).join('')}</div>
  <p class="note" id="tip"></p><div class="paper"><div id="sheet" class="ed"></div><textarea id="tx" hidden spellcheck="false" aria-label="歌譜文字"></textarea></div></div></main>`;bindLeft(id);
  const push=()=>{w.undo.push([w.text,[...w.unsure]]);w.dirty=true;w.ok=false};
  const draw=()=>{$('sheet').style.setProperty('--fs',fs+'px');$('sheet').hidden=w.raw;$('tx').hidden=!w.raw;if(w.raw&&$('tx').value!=w.text)$('tx').value=w.text;if(!w.raw)$('sheet').innerHTML=sheet(w,0,{unsure:new Set(w.unsure),pick:w.pick});
@@ -171,9 +176,9 @@ function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d
  const save=async(ok,force)=>{if(!w.title){say('請先填歌名。');return false}const {undo,dirty,raw,pick,typing,...d}=w;let r;try{r=await guard(()=>st.saveDraft({...d,group:d.group||'未分類',ok,edited:w.edited||w.dirty,unsure:ok?[]:d.unsure},force?{}:{base:w.at}))}
    catch(e){const a=await ask(`<p>${e.by?E(e.by):'有人'}在你打開之後改過這首歌。要怎麼處理？</p><div class="acts"><button value="">先不存</button><button value="t">看他的版本</button><button class="main" value="m">用我的蓋掉</button></div>`);if(a?.v=='m')return save(ok,true);if(a?.v=='t'){work=null;route()}return false}
    if(r){w.dirty=false;w.ok=ok;if(r!==true)w.at=r}return r};
- $('sv').onclick=async()=>{if(await save(false)){say('已儲存');draw()}};
- $('ok').onclick=async()=>{const b=issues(w).filter(x=>x=='缺和弦'||x=='Key 和 BPM 填反');if(b.length)return say('要先處理：'+b.join('、'));const L=sorted(drafts),k=L.findIndex(d=>d.id==id),n=[...L.slice(k+1),...L.slice(0,k)].find(d=>stat(d)=='待核對');if(await save(true)){work=null;say(n?'已核對，換下一首':'全部核對完了');location.hash=n?'d/'+n.id:'edit'}};
- $('rm').onclick=async()=>{if(await sure(live(id)?`放棄「${w.title}」的修改？架上的版本不會變。`:`刪除「${w.title}」？刪掉後無法復原，但可以從雲端重新匯入。`,live(id)?'放棄修改':'刪除')&&await guard(()=>st.deleteDraft(id))){work=null;location.hash='edit'}};draw()}
+ $('sv').onclick=async()=>{if(await save(false)){say(live(id)?'已儲存，還沒公開。改好後按「核對完成」再上架。':'已儲存');draw()}};
+ $('ok').onclick=async()=>{const b=issues(w).filter(x=>x=='缺和弦'||x=='Key 和 BPM 填反');if(b.length)return say('要先處理：'+b.join('、'));const L=sorted(drafts),k=L.findIndex(d=>d.id==id),n=[...L.slice(k+1),...L.slice(0,k)].find(d=>stat(d)=='待核對');if(await save(true)){work=null;if(from==id&&live(id)){say(can('admin')?'已核對，按「上架這首」就會公開':'已核對，等管理員上架');location.hash='s/'+id;return}say(n?'已核對，換下一首':'全部核對完了');location.hash=n?'d/'+n.id:'edit'}};
+ $('rm').onclick=async()=>{if(await sure(live(id)?`放棄「${w.title}」的修改？架上的版本不會變。`:`刪除「${w.title}」？刪掉後無法復原，但可以從雲端重新匯入。`,live(id)?'放棄修改':'刪除')&&await guard(()=>st.deleteDraft(id))){const b=from==id&&live(id);work=null;location.hash=b?'s/'+id:'edit'}};draw()}
 
 function memberPage(){const H=head('成員','有連結的人不用登入就能看和下載。編輯可以匯入和修改；管理員還可以上架和管理成員。','#');shell();app.innerHTML=H+`<main class="in"><form id="add" class="card"><h2>加入成員</h2><div class="line"><input id="em" type="email" required aria-label="Google 帳號的 Email" placeholder="Google 帳號的 Email"><input id="nm" placeholder="姓名" aria-label="姓名"><select id="rl" aria-label="權限">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><button class="main">加入</button></div></form><div id="list"><ul class="one">${members.filter(m=>ROLE[m.role]).sort((a,b)=>cmp(a.name||a.id,b.name||b.id)).map(m=>`<li><div><span><span class="t">${E(m.name||m.id)}</span><em>${E(m.id)}</em></span><span class="tags"><select data-m="${E(m.id)}" aria-label="${E(m.name||m.id)} 的權限"${m.id==me.email?' disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${m.role==k?' selected':''}>${v}</option>`).join('')}</select>${m.id==me.email?'':`<button data-x="${E(m.id)}">移除</button>`}</span></div></li>`).join('')}</ul></div><p class="note">如果沒登入的人看到的歌跟這裡不一樣，按一下就會重新整理。</p><button id="rb">更新公開歌譜</button></main>`;
  $('rb').onclick=async e=>{e.target.disabled=true;let r;await guard(async()=>r=await st.rebuild());setTimeout(()=>e.target.disabled=false,r?6e4:0);if(r)say(r.n?`公開歌譜更新好了，共 ${r.songs} 首`:`公開歌譜已經是最新的，共 ${r.songs} 首`)};
@@ -190,7 +195,7 @@ function route(ev){
  // only the edit pages ask for an account; everything else is open to anyone with the link
  if(!me?.role&&['edit','d','members'].includes(a)){view='login';document.body.dataset.v=view;paint();app.innerHTML=me?head(me.error?'連不上資料庫':'沒有編輯權限',me.error?'請檢查網路後重新整理。':`請管理員把 ${E(me.email)} 加入成員。看歌譜不用登入。`,'#'):head('編輯登入','編輯和管理員請用登記的 Google 帳號登入。看歌譜不用登入。','#')+'<main class="in"><p><button id="in2" class="main">用 Google 登入</button></p></main>';shell();if($('in2'))$('in2').onclick=signIn;prev=h;script();return}
  if(ev=='nav'&&work&&work.dirty&&h!='d/'+work.id){const w=work;history.replaceState(null,'','#d/'+w.id);sure('修改還沒儲存，要離開嗎？','不儲存，離開').then(y=>{if(y){work=null;location.hash=h;if(!h)route('nav')}});return}
- if(a!='d')work=null;if(view=='home'&&a)scroll=scrollY;const key=a=='s'||a=='p'?id:h;if(key!=pk){step=0;pk=key}
+ if(a!='d')work=null;if(h!='d/'+from)from='';if(view=='home'&&a)scroll=scrollY;const key=a=='s'||a=='p'?id:h;if(key!=pk){step=0;pk=key}
  const want=a=='s'?'song':a=='p'?'stage':a=='d'&&can('editor')?'draft':a=='edit'&&can('editor')?'edit':a=='members'&&can('admin')?'members':'home';view=want;document.body.dataset.v=want;paint();
  if((want=='edit'||want=='draft')&&!dReady){app.innerHTML=head('匯入與編輯','載入中…','#');shell();prev=h;needDrafts();return}
  ({song:()=>song(id,ev),stage:()=>stage(id),draft:()=>draft(id),edit,members:memberPage,home})[want]();script();oneLine();
