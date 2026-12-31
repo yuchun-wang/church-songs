@@ -27,14 +27,16 @@ export function breaks(t,max,more=true){const n=t.length,X=[0];t.forEach((p,i)=>
   return best?.b||[]}
 // The same on screen, for a sheet that is already drawn. Safe to call again after the size changes.
 export const unflow=h=>h.querySelectorAll('br.f').forEach(b=>b.remove());
+// a chord hanging over the gap after a piece needs its room when the line ends there
+const over=(e,r)=>e.lastElementChild?.matches('.g')?Math.max(0,e.lastElementChild.querySelector('i').getBoundingClientRect().right-r):0;
 export function flow(h,space,more){unflow(h);const em=parseFloat(getComputedStyle(h).fontSize)||0,todo=[];
   for(const r of h.querySelectorAll('.row')){const u=[...r.querySelectorAll('.u')];if(u.length<2)continue;const max=r.clientWidth+.1;
-    const t=u.map(e=>{const c=e.cloneNode(true);c.querySelectorAll('i').forEach(i=>i.remove());const n=e.nextSibling?.data?.length||0;return{s:c.textContent.trim(),w:e.getBoundingClientRect().width,n,g:n*space*em}});
+    const t=u.map((e,k)=>{const c=e.cloneNode(true);c.querySelectorAll('i').forEach(i=>i.remove());const n=e.nextSibling?.data?.length||0;const w=e.getBoundingClientRect(),o=over(e,w.right);return{s:c.textContent.trim(),w:w.width+o,n,g:n*space*em-o+(parseFloat(u[k+1]?.style.marginLeft)||0)*em}});
     todo.push([u,breaks(t,max,more)])}
   for(const [u,b] of todo)for(const i of b){const x=document.createElement('br');x.className='f';u[i].before(x)}}
 // Pieces of a line from its layout in ems (see lay), for the PDF; at: where each piece starts in the text.
 export function pieces(g,end){const t=[];let on=false;for(const x of g){const sp=!x.c&&!x.ch.trim();
     if(sp){if(t.length)t.at(-1).n+=[...x.ch].length;on=false;continue}
     if(!on){if(t.length)t.at(-1).g=x.x-t.at(-1).e;t.push({s:'',x:x.x,n:0,g:0,at:x.i});on=true}
-    const p=t.at(-1);p.s+=x.ch;p.e=x.x+(x.b??0);if(!x.c)p.e=x.x+end(x.ch)}
+    const p=t.at(-1);p.s+=x.ch;p.e=x.x+(x.b??0);if(x.h)p.e+=Math.max(0,x.d+(x.w-x.b)/2);if(!x.c)p.e=x.x+end(x.ch)}
   for(const p of t)p.w=p.e-p.x;return t}
