@@ -16,7 +16,7 @@ try{fs=+localStorage.getItem('fs')||19;simp=localStorage.getItem('zh')=='s';th=l
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},sysDark=matchMedia('(prefers-color-scheme:dark)'),isDark=()=>view=='stage'?!lightStage:th?th=='d':sysDark.matches,paint=()=>document.documentElement.dataset.theme=isDark()?'dark':'light';
 paint();sysDark.addEventListener?.('change',()=>{paint();lastNav='';refresh()});
 // 簡體 is only a way of showing: what is stored, imported and edited stays 繁體.
-const zh=s=>simp?toSimp(s):s,shown=s=>simp?{...s,title:zh(s.title),group:zh(s.group),album:zh(s.album),text:zh(s.text)}:s;
+const zh=s=>simp?toSimp(s):s,shown=s=>simp?{...s,title:zh(s.title),en:zh(s.en||''),group:zh(s.group),album:zh(s.album),text:zh(s.text)}:s;
 const tongue=()=>{document.documentElement.lang=simp?'zh-Hans':'zh-Hant';face.text=simp?'"Noto Serif SC",serif':'GenWan,"Noto Serif TC",serif'};
 function script(){if(!simp)return;
  if(!$('sc')){const l=document.createElement('link');l.id='sc';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500&display=swap';document.head.append(l)}
@@ -79,7 +79,7 @@ function list(){const box=app.querySelector('.mid'),was=box.scrollTop,Q=norm(q),
  $('ab').innerHTML=A.length>1?`<select id="al" aria-label="專輯"><option value="">全部專輯</option>${A.map(a=>`<option${a==alb?' selected':''}>${E(a)}</option>`).join('')}</select>`:'';if($('al'))$('al').onchange=e=>{alb=e.target.value;list()};
  let S=sorted((songs||[]).filter(s=>(!todo||look(s))&&(!ky||(k=>ky=='其他'?!KEYS.includes(k):k==ky)(keyOf(s.key,0)))&&(!grp||s.group==grp)&&(!alb||s.album==alb)&&(!Q||find(s).some(x=>x.includes(Q)))));let h='',last=null;
  if(byName)S=S.sort((a,b)=>cmp(a.title,b.title));$('cnt').textContent=S.length+' 首';$('srt').textContent=byName?'依歌名排':'依專輯排';$('srt').setAttribute('aria-label',byName?'目前依歌名排，按一下改成依專輯排':'目前依專輯排，按一下改成依歌名排');
- const item=(s,sub)=>`<li><a href="#s/${E(s.id)}"${s.id==cur?' aria-current="true"':''}><span><span class="t">${E(s.title)}</span>${sub?`<em>${E(sub)}</em>`:''}${look(s)?`<small class="w">${look(s)} 個和弦要確認</small>`:''}</span>${+s.bpm?`<small class="bp">${E(s.bpm)} 拍</small>`:''}<b class="k">${E(keyOf(s.key,0))}</b></a></li>`;
+ const item=(s,sub)=>`<li><a href="#s/${E(s.id)}"${s.id==cur?' aria-current="true"':''}><span><span class="t">${E(s.title)}</span>${s.en?`<em class="en">${E(s.en)}</em>`:''}${sub?`<em>${E(sub)}</em>`:''}${look(s)?`<small class="w">${look(s)} 個和弦要確認</small>`:''}</span>${+s.bpm?`<small class="bp">${E(s.bpm)} 拍</small>`:''}<b class="k">${E(keyOf(s.key,0))}</b></a></li>`;
  const old=songs&&!Q&&!grp&&!todo&&!ky?recent().slice(0,3):[];if(old.length)h=`<section class="old"><h2><span class="m">最近看過</span></h2><ul>${old.map(s=>item(s)).join('')}</ul></section>`;
  if(byName&&S.length){h+='<ul>';last=0}
  for(const s of S){const a=byName?0:s.group+'\n'+s.album;if(a!==last){const [m,r]=cut(s.album||s.group),c=S.filter(x=>x.group==s.group&&x.album==s.album).length;h+=(last!==null?'</ul>':'')+`<h2><span class="m">${E(m)}</span>${r?`<small>${E(r)}</small>`:''}<small class="n">${s.album&&!grp?E(cut(s.group)[0])+'，':''}${c} 首</small></h2><ul>`;last=a}
@@ -95,7 +95,7 @@ function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.inne
  if(seen[0]!=id){seen=[id,...seen.filter(x=>x!=id)].slice(0,6);keep('seen',JSON.stringify(seen))}
  const L=album(s),i=L.findIndex(x=>x.id==id),p=L[i-1],n=L[i+1],ok=!!keyOf(s.key,0),yt=/^[\w-]{11}$/.test(s.yt)?s.yt:'',v=shown(s);
  nv={back:'#',bare:true,extra:`<a class="tx lis" target="_blank" rel="noopener" href="${yt?'https://www.youtube.com/watch?v='+yt:'https://www.youtube.com/results?search_query='+encodeURIComponent(s.group+' '+s.title)}">${PLAY}${yt?'聽原曲':'找原曲'}</a>`};shell();cur=id;const fresh=browse();mark();if(fresh||ev=='nav'&&!prev.startsWith('s/'))app.querySelector('#list [aria-current]')?.scrollIntoView({block:'nearest'});
- const P=app.querySelector('.pane');if(ev=='nav')P.scrollTop=0;P.innerHTML=`<header class="sg"><div class="tt"><h1>${E(s.title)}</h1><i class="rl"></i><p><span>${[E(s.group)+(s.album?`《${E(s.album)}》`:''),tempo(s)&&`<span>${tempo(s)}</span>`].filter(Boolean).join('，')}<span id="nk"></span></span>${nv.extra}</p></div><b class="k" id="k2"></b></header>
+ const P=app.querySelector('.pane');if(ev=='nav')P.scrollTop=0;P.innerHTML=`<header class="sg"><div class="tt"><h1>${E(s.title)}</h1>${s.en?`<div class="en">${E(s.en)}</div>`:''}<i class="rl"></i><p><span>${[E(s.group)+(s.album?`《${E(s.album)}》`:''),tempo(s)&&`<span>${tempo(s)}</span>`].filter(Boolean).join('，')}<span id="nk"></span></span>${nv.extra}</p></div><b class="k" id="k2"></b></header>
  <div class="sm">${waiting(id)}${look(s)?`<p class="note">黃色底的 ${look(s)} 個和弦，原稿剛好放在兩個字中間，請唱唱看位置對不對。要改請到右下角選單按「修改」，看完按「核對完成」再上架，黃色就會消失。這段只有編輯和管理員看得到。</p>`:''}<div id="sheet"></div><div class="nav">${p?`<a href="#s/${E(p.id)}">上一首：${E(p.title)}</a>`:'<i></i>'}${n?`<a href="#s/${E(n.id)}">下一首：${E(n.title)}</a>`:''}</div></div>
  <div class="dock"><div class="in">${ok?`<span class="grp"><button id="dn" class="ic" aria-label="降半音">−</button><output id="ky"></output><button id="up" class="ic" aria-label="升半音">+</button></span><button id="og" class="fl" hidden>回到原調 ${E(keyOf(s.key,0))}</button>`:'<i></i>'}
  <button class="tx" data-m="zm">字級</button><a class="btn main" href="#p/${E(id)}">演奏</a><button class="ic" data-m="mn" aria-label="更多">${DOTS}</button>
@@ -111,7 +111,7 @@ function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.inne
  if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，大家就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
 // Printing shows the sheet as it is on screen (key, chords on or off), sized to fit one A4 page when it can.
 const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';return}
- let z=19;h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>900&&(z-=.5)>=13);h.style.width=''};
+ let z=19;const H=900-(app.querySelector('.sg .en')?.offsetHeight||0);h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>H&&(z-=.5)>=13);h.style.width=''};
 addEventListener('beforeprint',()=>paper(true));addEventListener('afterprint',()=>paper(false));
 
 // 演奏模式: only the sheet, as large as fits the screen, and the screen stays on
