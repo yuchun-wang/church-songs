@@ -17,14 +17,21 @@ let cx;const W=(t,f)=>{cx??=document.createElement('canvas').getContext('2d');cx
 export const face={text:'GenWan,"Noto Serif TC",serif'};
 export const space=()=>W(' ','500 100px '+face.text);
 const cw=t=>W(t,'500 82px Jost,Arial,sans-serif'),tw=t=>W(t,'500 100px '+face.text);
-// Each chord is centred over its character; a character moves right only when two chords would touch,
-// or when a long first chord would run off the left edge.
-export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[],at=new Set(o.c.map(c=>c[0]));let x=0,end=-1.1;const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}
-   const w=cw(c),b=ch?tw(ch):w,pad=Math.max(0,end+.22-(x+b/2-w/2));x+=pad;out.push({ch,i,x,pad,c,q,w,b});end=x+b/2+w/2;x+=b};
+// Each chord is centred over its character, like the Doc without its left-aligned look. When two chords would touch, the
+// second slides right first, at most until it starts where its character starts (that is where the Doc puts it);
+// only then does the character move. A chord in a gap between words is centred over the gap and takes no room of its own.
+// d: how far the chord's centre is from the centre of what it stands on.
+export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[],at=new Set(o.c.map(c=>c[0]));let x=0,end=-1.1;
+  const set=(ch,i,c,q,b,mid,most)=>{const w=cw(c),want=mid-w/2,free=end+.22,left=Math.max(want,Math.min(free,Math.max(want,most))),pad=Math.max(0,free-left);x+=pad;
+   out.push({ch,i,x,pad,c,q,w,b,d:left+pad+w/2-(x+b/2)});end=left+pad+w;x+=b};
+  const put=(ch,i,c,q)=>{if(!c){out.push({ch,i,x,pad:0});x+=tw(ch);return}const b=ch?tw(ch):cw(c);set(ch,i,c,q,b,x+b/2,x)};
+  // the gap around position i: from its first space to its last
+  const hang=(i,c,q)=>{let s=i,e=i;while(s>0&&!a[s-1].trim())s--;while(e<a.length&&!a[e].trim())e++;const l=x-tw(a.slice(s,i).join('')),m=l+tw(a.slice(s,e).join(''))/2;
+   set('',i,c,q,0,s?m:Math.max(m,cw(c)/2),l)};
   for(let i=0;i<=a.length;){const cs=o.c.map((c,q)=>[...c,q]).filter(c=>c[0]===i);
    for(let j=0;j<cs.length-1;j++)put('',i,tr(cs[j][1],n,k),cs[j][2]);
    let ch=a[i]??'';if(cs.length&&ch&&!ed){let j=i+1;if(/[A-Za-z]/.test(ch))while(/[A-Za-z']/.test(a[j]||'')&&!at.has(j))ch+=a[j++]}
-   if(cs.length&&!ch.trim()){const c=cs[cs.length-1];put('',i,tr(c[1],n,k),c[2]);if(ch)put(ch,i)}
+   if(cs.length&&!ch.trim()){const c=cs[cs.length-1];(ch&&cs.length==1?hang:(...v)=>put('',...v))(i,tr(c[1],n,k),c[2]);if(ch)put(ch,i)}
    else if(cs.length){const c=cs[cs.length-1];put(ch,i,tr(c[1],n,k),c[2])}
    else if(ch)put(ch,i);
    i+=Math.max(1,[...ch].length)}
@@ -33,7 +40,7 @@ function row(o,n,k,ed,mark){const {g}=lay(o,n,k,cw,tw,ed);let h='',u=false;// a 
   const gap=s=>{if(ed)return;const w=!s.ch&&!s.c||s.ch&&!s.ch.trim();if(w==u)h+=(u=!w)?'<span class="u">':'</span>'};
   for(const s of g){gap(s);const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
    if(!s.c){h+=ed&&s.ch.trim()?`<span class="c"${at}>${E(s.ch)}</span>`:E(s.ch);continue}
-   h+=`<span class="c${s.ch?'':' s'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.w.toFixed(2)}em`}"><i${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:mark?.has(o.i+':'+s.q)?' class="un"':''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
+   h+=`<span class="c${s.ch?'':s.b?' s':' s g'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.b.toFixed(2)}em`}"><i${Math.abs(s.d)>.005?` style="left:calc(50% + ${(s.d/.82).toFixed(2)}em)"`:''}${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:mark?.has(o.i+':'+s.q)?' class="un"':''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
   if(u)h+='</span>';
   if(ed)h+=`<span class="c end" data-l="${o.i}" data-p="${[...o.t].length}">＋</span>`;
   return `<div class="row">${h}</div>`}
