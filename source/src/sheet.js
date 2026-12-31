@@ -1,3 +1,4 @@
+import {phrases,pieces} from './flow.js';
 export const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],OD={'E#':5,'B#':0,Cb:11,Fb:4};
 const ix=n=>n in OD?OD[n]:Math.max(SH.indexOf(n),FL.indexOf(n)),flat=k=>['F','Bb','Eb','Ab','Db','Dm','Gm','Cm','Fm','Bbm'].includes(k);
@@ -43,9 +44,11 @@ export function lay(o,n,k,cw,tw,ed){const a=[...o.t],out=[],at=new Set(o.c.map(c
    else if(ch)put(ch,i);
    i+=Math.max(1,[...ch].length)}
   return {g:out,w:Math.max(x,end)}}
-function row(o,n,k,ed,mark){const {g}=lay(o,n,k,cw,tw,ed);let h='',u=false;// a phrase stays together: lines break at the gaps between phrases
+// Where the song page puts a phrase on a line of its own (see phrases): the editor shows the same, with a mark, and stores nothing.
+const auto=(o,n,k)=>{const t=pieces(lay(o,n,k,cw,tw).g,tw);return new Set(phrases(t).map(i=>t[i].at))};
+function row(o,n,k,ed,mark){const {g}=lay(o,n,k,cw,tw,ed),cut=ed?auto(o,n,k):null;let h='',u=false;// a phrase stays together: lines break at the gaps between phrases
   const gap=s=>{if(ed)return;const w=!s.ch&&!s.c||s.ch&&!s.ch.trim();if(w==u)h+=(u=!w)?`<span class="u"${s.lead?` style="margin-left:${s.lead.toFixed(2)}em"`:''}>`:'</span>'};
-  for(const s of g){gap(s);const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
+  for(const s of g){gap(s);if(cut?.delete(s.i))h+='<br class="f"><span class="au" title="網站自動分行，原稿在同一行">↳</span>';const at=ed?` data-l="${o.i}" data-p="${s.i}"`:'';
    if(!s.c){h+=ed&&s.ch.trim()?`<span class="c"${at}${s.lead?` style="margin-left:${s.lead.toFixed(2)}em"`:''}>${E(s.ch)}</span>`:E(s.ch);continue}
    h+=`<span class="c${s.ch?'':s.h?' s g':' s'}"${at} style="margin-left:${s.pad.toFixed(2)}em${s.ch?'':`;width:${s.b.toFixed(2)}em`}"><i${Math.abs(s.d)>.005?` style="left:calc(50% + ${(s.d/.82).toFixed(2)}em)"`:''}${ed?` data-q="${s.q}" class="${ed.unsure.has(o.i+':'+s.q)?'un ':''}${ed.pick==o.i+':'+s.q?'pick':''}"`:mark?.has(o.i+':'+s.q)?' class="un"':''}>${E(s.c)}</i>${s.ch?E(s.ch):'&nbsp;'}</span>`}
   if(u)h+='</span>';
