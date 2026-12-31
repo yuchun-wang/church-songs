@@ -34,5 +34,5 @@ export async function makePdf(songs,step=0,simp=false){const [{PDFDocument,Stand
    if(x.n)p.drawText(x.n,{x:X0,y:y+z*.25,size:z*.8,font:F,color:soft});
    else if(x.b)p.drawText(Lt(x.b),{x:X0,y:y+z*.3,size:z*.75,font:B,color:blue});
    else for(const g of x.w.g){if(g.ch.trim())p.drawText(g.ch,{x:X0+g.x*z,y:y+z*.3,size:z,font:F,color:ink});
-     if(g.c)p.drawText(Lt(g.c),{x:X0+(g.x+g.b/2-g.w/2)*z,y:y+z*1.42,size:z*.82,font:B,color:blue})}}}
+     if(g.c)p.drawText(Lt(g.c),{x:X0+(g.x+g.b/2+g.d-g.w/2)*z,y:y+z*1.42,size:z*.82,font:B,color:blue})}}}
  if(songs.length==1)d.setTitle(songs[0].title);return d.save()}
