@@ -25,14 +25,28 @@ export function breaks(t,max,more=true){const n=t.length,X=[0];t.forEach((p,i)=>
       const c=p.c+cost[a]+y*y;if(!(B[k][i]?.c<=c))B[k][i]={c,b:a?[...p.b,a]:p.b}}}
     const r=B[L][n];if(r&&(!best||r.c+.9<best.c))best=r}
   return best?.b||[]}
+// One phrase to a line, on a computer or tablet; a phone only breaks lines that are too wide. The line breaks of the Doc always stay; a line is only split
+// further where the Doc itself leaves two spaces or more and both sides are clearly phrases. Two spaces are also used inside
+// a word to make room for chords, so whenever a side is short the line stays as it is in the Doc.
+const many=s=>(s.match(/[\u3400-\u9fff]/g)||[]).length+(s.match(/[A-Za-z']+/g)||[]).length*1.5;
+const tail=s=>s.replace(/[^\u3400-\u9fffA-Za-z]/g,'');let seg;
+// a gap that cuts a word in two (禱  告), or leaves a word hanging that belongs to the other side
+const torn=(a,b)=>{const l=tail(a),r=tail(b);if([...l].length<2||[...r].length==1&&!/[主我你祢神願讓]/.test(r)||/([與和在使讓把將被從向為]|未曾)$/.test(l)&&!/[現今同內]在$/.test(l)||/^[的裡了著們]/.test(r))return true;
+  if(!self.Intl?.Segmenter||/[A-Za-z]/.test(l.slice(-1)+r[0]))return false;seg??=new Intl.Segmenter('zh-Hant',{granularity:'word'});
+  const x=l.slice(-4),n=x.length;return![...seg.segment(x+r.slice(0,4))].some(w=>w.index==n)};
+export function phrases(t){const n=t.length,C=[];let last=-1,open=0;
+  t.forEach((p,i)=>{if(p.s){if(last>=0&&!open&&Math.max(...t.slice(last,i).map(x=>x.n))>1)C.push(i);last=i;open=Math.max(0,open+(p.s.match(/[(（]/g)||[]).length-(p.s.match(/[)）]/g)||[]).length)}});
+  const sum=(a,b)=>t.slice(a,b).reduce((x,p)=>x+many(p.s),0),E=[0,...C,n],out=[];let from=0;
+  for(let k=1;k<E.length-1;k++){const i=E[k];const j=t.slice(0,i).findLastIndex(p=>p.s);if(!torn(t[j].s,t[i].s)&&sum(E[k-1],i)>=3&&sum(i,E[k+1])>=3&&sum(from,i)>=5&&sum(i,n)>=5){out.push(i);from=i}}
+  return out}
 // The same on screen, for a sheet that is already drawn. Safe to call again after the size changes.
 export const unflow=h=>h.querySelectorAll('br.f').forEach(b=>b.remove());
 // a chord hanging over the gap after a piece needs its room when the line ends there
 const over=(e,r)=>e.lastElementChild?.matches('.g')?Math.max(0,e.lastElementChild.querySelector('i').getBoundingClientRect().right-r):0;
-export function flow(h,space,more){unflow(h);const em=parseFloat(getComputedStyle(h).fontSize)||0,todo=[];
+export function flow(h,space,more,each){unflow(h);const em=parseFloat(getComputedStyle(h).fontSize)||0,todo=[];
   for(const r of h.querySelectorAll('.row')){const u=[...r.querySelectorAll('.u')];if(u.length<2)continue;const max=r.clientWidth+.1;
     const t=u.map((e,k)=>{const c=e.cloneNode(true);c.querySelectorAll('i').forEach(i=>i.remove());const n=e.nextSibling?.data?.length||0;const w=e.getBoundingClientRect(),o=over(e,w.right);return{s:c.textContent.trim(),w:w.width+o,n,g:n*space*em-o+(parseFloat(u[k+1]?.style.marginLeft)||0)*em}});
-    todo.push([u,breaks(t,max,more)])}
+    const P=each&&innerWidth>=720?phrases(t):[],S=[0,...P,t.length];todo.push([u,[...P,...S.slice(1).flatMap((e,k)=>breaks(t.slice(S[k],e),max,more).map(i=>i+S[k]))]])}
   for(const [u,b] of todo)for(const i of b){const x=document.createElement('br');x.className='f';u[i].before(x)}}
 // Pieces of a line from its layout in ems (see lay), for the PDF; at: where each piece starts in the text.
 export function pieces(g,end){const t=[];let on=false;for(const x of g){const sp=!x.c&&!x.ch.trim();

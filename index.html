@@ -55,6 +55,7 @@ body[data-v=stage]{overflow:auto}.stage{min-height:100dvh;height:100dvh;display:
 .fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px;margin-top:12px}.fields label,dialog label{font-size:14px;color:var(--soft)}.fields input{color:var(--ink);margin-top:3px}#fl{margin:10px 0 0}#fl:empty{margin:0}#tx{min-height:60vh;padding:12px;line-height:1.8;font-family:ui-monospace,"Noto Sans TC",monospace;margin-top:10px}
 .card{background:var(--tint);padding:20px 24px 24px;margin-bottom:24px}.card h2{font-size:21px}.line{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.line input{flex:1 1 150px;width:auto}.line #em{flex-grow:3;flex-basis:240px}body[data-v=members] #list{border-top:1px solid var(--chord)}body[data-v=members] #list li>*{padding-inline:0}body[data-v=members] #list .t{font-size:19px}[data-x]{border:0;color:var(--chord);padding:0 8px;min-width:60px}body[data-v=members] .tags:not(:has([data-x])){padding-right:68px}body[data-v=members] .tags{flex-wrap:nowrap}body[data-v=members] .note{background:none;padding:0;color:var(--soft);margin:22px 0 10px}
 dialog{border:0;border-radius:2px;background:var(--bg);color:var(--ink);padding:22px;width:min(420px,calc(100vw - 32px))}.pl{list-style:none;margin:12px 0 0;padding:0;max-height:42vh;overflow:auto}.pl li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}.pl b{font-weight:500}.pl small{color:var(--soft)}.pl .w{color:var(--ink)}dialog::backdrop{background:#000a}.acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:16px}.err{color:light-dark(#a3112a,#ff9aa8);font-size:14px;margin:8px 0 0}
+br.f+.u,br.f+.u>.c:first-child{margin-left:0!important}
 .wt>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.wt p{margin:0}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:2px;opacity:0;pointer-events:none;z-index:9;max-width:calc(100vw - 32px);width:max-content}#toast.on{opacity:1}
 @media screen and (min-width:1080px){
@@ -91,5 +92,5 @@ dialog{border:0;border-radius:2px;background:var(--bg);color:var(--ink);padding:
 <div id="demo" hidden><div class="in">試用版：歌是範例，修改只留在這個畫面，重新整理就會還原。</div></div>
 <div id="stop" role="alert" hidden><div class="in"><span></span> <button onclick="location.reload()">重新整理</button></div></div>
 <nav id="nav"></nav><div id="app"></div><dialog id="dlg"></dialog><div id="toast" role="status"></div>
-<script type="module" src="app/app.js?v=1798687002908"></script>
+<script type="module" src="app/app.js?v=1798687268748"></script>
 </body></html>
