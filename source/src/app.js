@@ -1,5 +1,6 @@
 import cfg from '../public/config.js';
-import {E,sheet,keyOf,words,parseLine,joinLine,face} from './sheet.js';
+import {E,sheet,keyOf,words,parseLine,joinLine,face,space} from './sheet.js';
+import {flow,unflow} from './flow.js';
 import {issues,hasChords,splitChords} from './convert.js';
 import {demoStore} from './store-demo.js';
 import {runImport} from './drive.js';
@@ -101,7 +102,7 @@ function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.inne
  <button class="tx" data-m="zm">字級</button><a class="btn main" href="#p/${E(id)}">演奏</a><button class="ic" data-m="mn" aria-label="更多">${DOTS}</button>
  <div id="zm" class="pop stay row2"><button id="sm" aria-label="縮小字">小一點</button><button id="lg" aria-label="放大字">大一點</button></div>
  <div id="mn" class="pop"><button id="dl">下載這首 PDF</button><button id="da">下載整張專輯 PDF</button><button id="prt">列印</button><button id="ch"></button>${can('editor')?'<hr><button id="ed">修改</button>':''}${can('admin')?'<button id="un">下架</button>':''}</div></div></div>`;
- const draw=()=>{const h=$('sheet');h.innerHTML=sheet(v,step,null,look(s)?new Set(s.unsure):null);h.style.setProperty('--fs',fs+'px');h.className=hide?'nc':'';/* a line too wide for the screen: set the song a little smaller */for(let z=fs;z>14&&h.scrollWidth>h.clientWidth+18;)h.style.setProperty('--fs',--z+'px');if(ok){$('ky').textContent=$('k2').textContent=keyOf(s.key,step);$('og').hidden=!(step%12);$('nk').textContent=step%12?zh('　原調 ')+keyOf(s.key,0):''}$('ch').textContent=zh(hide?'顯示和弦':'只看歌詞')};
+ const draw=()=>{const h=$('sheet');h.innerHTML=sheet(v,step,null,look(s)?new Set(s.unsure):null);h.style.setProperty('--fs',fs+'px');h.className=hide?'nc':'';/* a line too wide for the screen: set the song a little smaller */for(let z=fs;z>14&&h.scrollWidth>h.clientWidth+18;)h.style.setProperty('--fs',--z+'px');flow(h,space());if(ok){$('ky').textContent=$('k2').textContent=keyOf(s.key,step);$('og').hidden=!(step%12);$('nk').textContent=step%12?zh('　原調 ')+keyOf(s.key,0):''}$('ch').textContent=zh(hide?'顯示和弦':'只看歌詞')};
  const size=d=>{fs=Math.min(34,Math.max(14,fs+d));keep('fs',fs);draw()};
  if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()};$('og').onclick=()=>{step=0;draw()}}$('prt').onclick=()=>print();$('sm').onclick=()=>size(-2);$('lg').onclick=()=>size(2);$('ch').onclick=()=>{hide=!hide;draw()};
  $('dl').onclick=()=>down([s],s.title+(ok?' - '+keyOf(s.key,step):'')+'.pdf',step);$('da').onclick=()=>down(L,(s.album||s.group)+'.pdf',0);
@@ -110,8 +111,8 @@ function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.inne
  if($('p1'))$('p1').onclick=async()=>{const d=drafts.find(x=>x.id==id);if(d&&stat(d)=='已核對'&&await sure(`把「${d.title}」的新版上架？大家會馬上看到。`,'上架')&&await guard(()=>st.publish([d])))say('新版已上架')};
  if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，大家就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
 // Printing shows the sheet as it is on screen (key, chords on or off), sized to fit one A4 page when it can.
-const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';return}
- let z=19;const H=900-(app.querySelector('.sg .en')?.offsetHeight||0);h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>H&&(z-=.5)>=13);h.style.width=''};
+const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';flow(h,space());return}unflow(h);
+ let z=19;const H=900-(app.querySelector('.sg .en')?.offsetHeight||0);h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>H&&(z-=.5)>=13);flow(h,space(),false);h.style.width=''};
 addEventListener('beforeprint',()=>paper(true));addEventListener('afterprint',()=>paper(false));
 
 // 演奏模式: only the sheet, as large as fits the screen, and the screen stays on
@@ -121,10 +122,12 @@ function stage(id){const s=songs.find(x=>x.id==id);if(!s)return song(id);nv={};c
  const over=()=>h.scrollWidth>h.clientWidth+2||h.scrollHeight>h.clientHeight+2,wraps=z=>[...h.querySelectorAll('.row')].some(r=>r.offsetHeight>z*3.6),set=(z,c)=>{h.classList.toggle('two2',c>1);h.style.setProperty('--fs',z+'px')};
  // one column or two, whichever lets the words be larger; phrases stay on one line while the words are still 24px or more
  const best=c=>{let z=44;set(z,c);while((over()||wraps(z))&&z>24)set(--z,c);while(over()&&z>19)set(--z,c);return over()?0:z};
- const fit=()=>{h.classList.remove('long');const W=h.clientWidth>=820,a=best(1),b=W?best(2):0,c=b>a||!a&&W?2:1,z=pz||Math.max(a,b)||19;set(z,c);if(over())h.classList.add('long');return z};
+ const fit=()=>{unflow(h);h.classList.remove('long');const W=h.clientWidth>=820,a=best(1),b=W?best(2):0,c=b>a||!a&&W?2:1,z=pz||Math.max(a,b)||19;set(z,c);if(over())h.classList.add('long');flow(h,space(),false);return z};
  const draw=()=>{h.innerHTML=sheet(v,step);h.className=hide?'nc':'';if(ok)$('k2').textContent=keyOf(s.key,step);stage.z=fit()};stage.fit=()=>{stage.z=fit()};
  const size=d=>{pz=Math.min(72,Math.max(16,(pz||stage.z)+d));draw()};$('sm').onclick=()=>size(-3);$('lg').onclick=()=>size(3);if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()}}draw();awake()}
-addEventListener('resize',()=>view=='stage'&&$('sheet')&&stage.fit?.());
+addEventListener('resize',()=>{if($('sheet'))view=='stage'?stage.fit?.():view=='song'&&flow($('sheet'),space())});
+// the lyric font arrives a little after the first view, and its spaces and Latin letters have other widths
+document.fonts?.addEventListener?.('loadingdone',()=>{if($('sheet')&&(view=='song'||view=='stage'))flow($('sheet'),space(),view=='song')});
 async function awake(){try{if(view=='stage'){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}else if(lock){lock.release();lock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>document.hidden||awake());
 async function down(L,name,n){L=L.map(shown);name=zh(name);say('正在產生 PDF…');try{const {makePdf}=await import('./pdf.js');const b=new Blob([await makePdf(L,n,simp)],{type:'application/pdf'});name=name.replace(/[\\/:*?"<>|#&']/g,' ');
@@ -143,13 +146,15 @@ let lt=0;
 function bindLeft(cur){const box=app.querySelector('.lt');box.scrollTop=lt;box.onscroll=()=>{lt=box.scrollTop};
  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filt=filt==b.dataset.f?'':b.dataset.f;lt=0;box.innerHTML=left(cur);bindLeft(cur);oneLine()});
  $('new').onclick=async()=>{const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);if(await guard(()=>st.saveDraft({id,title:'新歌',en:'',artist:'',group:grp||'未分類',album:'',key:'C',bpm:'',time:'4/4',yt:'',src:'',mod:'',text:'#Verse\n[C]在這裡輸入歌詞',ok:false,edited:true,unsure:[]})))location.hash='d/'+id};
- if($('pub'))$('pub').onclick=async()=>{const r=ready();if(await sure(`把已核對的 ${r.length} 首上架？大家會馬上看到。`,'上架')&&await guard(()=>st.publish(r)))say(`${r.length} 首已上架`)}}
+ if($('pub'))$('pub').onclick=async()=>{const r=ready();if(await ask(`<p>把這 ${r.length} 首上架？大家會馬上看到。</p><ul class="pl">${sorted(r).map(d=>`<li><b>${E(d.title)}</b><small>${E([cut(d.group)[0],live(d.id)?'換掉架上的舊版':'新上架'].join('，'))}</small>${dupe(d)?'<small class="w">歌名重複</small>':''}</li>`).join('')}</ul><div class="acts"><button value="">取消</button><button class="main" value="y">上架</button></div>`)&&await guard(()=>st.publish(r)))say(`${r.length} 首已上架`)}}
+// The list beside an open song follows the data too, so its counts are never older than what 上架 would publish.
+function relist(){const box=app.querySelector('.lt');if(!box||!['edit','draft'].includes(view)||runImport.busy)return;const c=view=='draft'?work?.id:undefined;box.innerHTML=left(c);bindLeft(c);oneLine()}
 function importer(){nv={back:'#',title:'匯入與編輯',q:view==importer.v&&nv.q?.id=='im'?nv.q:el(`<form id="im"><input id="lk" required aria-label="雲端連結" placeholder="貼上 Google 雲端的資料夾或文件連結"${st.demo?' value="試用模式會匯入三首範例"':''}><button class="main">匯入</button></form>`)};importer.v=view;shell();
  $('im').onsubmit=async e=>{e.preventDefault();if(runImport.busy)return;runImport.busy=true;const link=$('lk').value;let back='';const pr=t=>{imp=t;if($('pr')){$('pr').hidden=false;$('pr').innerHTML=t}};
   try{const drive=await st.drive();pr('讀取資料夾…');const r=await runImport({drive,link,save:st.saveDraft,known:id=>{const d=drafts.find(x=>x.id==id);return d?{...d,draft:true}:songs.find(x=>x.id==id)},progress:p=>pr(p.stage=='list'?`找到 ${p.n} 個檔案…`:`已讀 ${p.n} / ${p.of} 首`)});
    pr([`新增 ${r.added} 首，更新 ${r.updated} 首，沒有變動 ${r.same} 首。`,r.ready&&`其中 ${r.ready} 首第一次匯入前已經對過原稿，可以直接上架。`,r.nochord&&`其中 ${r.nochord} 首沒有和弦。`,r.kept.length&&`你們改過所以沒有蓋掉：${r.kept.map(E).join('、')}。`,r.skip&&`「未編排譜」裡的 ${r.skip} 個檔案沒有匯入。`,r.other.length&&`不是 Google 文件，沒有匯入：${r.other.map(E).join('、')}。`,r.failed.length&&`沒讀到，再匯入一次就會補上：${r.failed.map(E).join('、')}。`].filter(Boolean).join('<br>'))}
   catch(e){console.error(e);if(e.why=='scope')st.dropToken?.();back=link;pr(e.message=='link'?'看不懂這個連結，請貼 Google 雲端的資料夾或文件連結。':e.message=='account'?'請選同一個 Google 帳號。':e.why=='api'?'Google Drive API 還沒啟用。啟用後等幾分鐘再匯入。':e.why=='scope'?'沒有拿到讀取雲端的權限。請再按一次匯入，並在 Google 視窗勾選「查看雲端硬碟檔案」。':e.why=='share'?`${E(me.email)} 打不開這個連結，請確認資料夾有共用給這個帳號。`:e.status==403?'Google 拒絕讀取這個資料夾（403），請把這個畫面截圖。':/popup/.test(e.code)?'Google 視窗被關掉了，請再按一次匯入。':'匯入沒有完成，請再試一次。')}
-  finally{runImport.busy=false;if(view=='edit'){edit();if(back)$('lk').value=back}}}}
+  finally{runImport.busy=false;if(view=='edit'){edit();if(back)$('lk').value=back}else relist()}}}
 function edit(){importer();app.innerHTML=`<main class="in two list"><div class="lt">${left()}</div><div class="rt none"><p>從左邊選一首歌來核對或修改。</p></div></main>`;bindLeft()}
 
 function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d){app.innerHTML=head('找不到這首歌','可能已經上架或刪除。','#edit');shell();return}work={...d,unsure:[...(d.unsure||[])],undo:[],dirty:false,raw:false,pick:null}}
@@ -201,7 +206,7 @@ function route(ev){
  ({song:()=>song(id,ev),stage:()=>stage(id),draft:()=>draft(id),edit,members:memberPage,home})[want]();script();oneLine();
  document.title=zh((want=='song'||want=='stage')&&songs.find(s=>s.id==id)?.title||cfg.siteName);if(h!=prev)scrollTo(0,want=='home'?scroll:0);prev=h;awake()}
 // Live updates must not wipe what someone is typing.
-const refresh=()=>{shell();if($('dlg').open)return;if(view=='draft'&&work)return;if(view=='stage'){return route()}if(view=='edit'&&(runImport.busy||document.activeElement?.id=='lk'))return;if(view=='members'&&['em','nm'].includes(document.activeElement?.id)&&document.activeElement.value)return;if(['home','song'].includes(view)&&document.activeElement?.id=='q'&&songs&&sig[0]){sig[0]=songs;list();return}route()};
+const refresh=()=>{shell();if($('dlg').open||view=='draft'&&work||view=='edit'&&document.activeElement?.id=='lk')relist();if($('dlg').open)return;if(view=='draft'&&work)return;if(view=='stage'){return route()}if(view=='edit'&&(runImport.busy||document.activeElement?.id=='lk'))return;if(view=='members'&&['em','nm'].includes(document.activeElement?.id)&&document.activeElement.value)return;if(['home','song'].includes(view)&&document.activeElement?.id=='q'&&songs&&sig[0]){sig[0]=songs;list();return}route()};
 // A tab left open must not go on with old code: look for a newer version every 10 minutes and when the tab comes back.
 async function fresh(){if(!BUILD)return;try{const n=(await (await fetch('version.json?'+Date.now(),{cache:'no-store'})).json()).build;if(!(n>BUILD))return;
   let tried=0;try{tried=+sessionStorage.getItem('rl')}catch(e){}

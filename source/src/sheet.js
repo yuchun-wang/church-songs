@@ -15,6 +15,7 @@ export function parse(text){const S=[{n:'',l:[]}];text.split('\n').forEach((l,i)
   else S[S.length-1].l.push(/\[/.test(l)?{i,...parseLine(l)}:{i,t:l})});return S.filter(s=>s.n||s.l.length)}
 let cx;const W=(t,f)=>{cx??=document.createElement('canvas').getContext('2d');cx.font=f;return cx.measureText(t).width/100};
 export const face={text:'GenWan,"Noto Serif TC",serif'};
+export const space=()=>W(' ','500 100px '+face.text);
 const cw=t=>W(t,'500 82px Jost,Arial,sans-serif'),tw=t=>W(t,'500 100px '+face.text);
 // Each chord is centred over its character; a character moves right only when two chords would touch,
 // or when a long first chord would run off the left edge.
