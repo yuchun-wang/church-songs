@@ -1,0 +1,12 @@
+import {oddLines,redone} from '../src/warn.js';import {runImport} from '../src/drive.js';import {importHtml} from '../src/convert.js';
+const is=(n,a,b)=>{const ok=JSON.stringify(a)==JSON.stringify(b);console.log(ok?'ok  ':'FAIL',n,ok?'':JSON.stringify(a));if(!ok)process.exitCode=1};
+for(const l of ['G C x2','G N.C. C','g c','Ｇ C','G A 轉調','G → C'])is('odd: '+l,oddLines('#V\n'+l+'\n我心'),[1]);
+for(const l of ['[G]我心','| G | C |','A','I am a child of God','我心安靜','A new song','Amen','哈利路亞 x2','Be still'])is('fine: '+l,oddLines(l),l=='A'?[0]:[]);
+const doc=L=>'<style>.c1{font-size:12pt;font-family:"Arial"}</style>'+L.map(l=>`<p><span class="c1">${l.replace(/ /g,'&nbsp;')}</span></p>`).join(''),B=['安靜 / Be Still','團','Key: G BPM: 72 Time: 4/4','Verse','G','我心安靜'];
+const base={...importHtml(doc(B),'安靜'),id:'a',src:'a',mod:'1',v:5,group:'g',album:'x'},site={...base,en:'Fixed',text:base.text.replace('[G]我心','我[G]心')};
+const run=async(old,L,mod)=>{let n=0;const out=[],r=await runImport({link:'x',known:()=>old,save:async s=>{n++;out.push(s)},progress(){},drive:{list:async()=>[{id:'a',name:'安靜',path:['譜','團'],doc:true,mod}],html:async()=>doc(L)}});return[r,out[0],n]};
+let [r,d,n]=await run(site,[...B,'G','等候祢'],'2');is('shelf song, Doc changed: named, one write',[r.redo,n],[['安靜'],1]);
+is('what is missing',redone(d,site),{fields:[{name:'英文歌名',was:'Fixed'}],lines:['我[G]心安靜']});
+[r,d,n]=await run(site,B,'1');is('Doc the same: nothing',[r.redo,n],[[],0]);
+is('edit on the site, same Doc: nothing',redone({...base,text:'x'},site),null);is('new song: nothing',redone(base,undefined),null);
+[r]=await run(null,[...B,'G C x2','等候祢'],'1');is('odd line named',r.odd,['安靜']);

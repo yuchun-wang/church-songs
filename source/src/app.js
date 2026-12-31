@@ -6,6 +6,7 @@ import {demoStore} from './store-demo.js';
 import {runImport} from './drive.js';
 import {safeStore} from './safe.js';
 import {toSimp} from './zh.js';
+import {oddLines,redone} from './warn.js';
 const BUILD=typeof __BUILD__=='number'?__BUILD__:0;
 const $=i=>document.getElementById(i),app=$('app');
 const norm=s=>toSimp(s||'').replace(/\s/g,'').replace(/祢|妳/g,'你').replace(/衪|他/g,'祂').toLowerCase();
@@ -135,7 +136,8 @@ async function down(L,name,n){L=L.map(shown);name=zh(name);say('正在產生 PDF
 
 const live=id=>songs.some(s=>s.id==id);
 const dupe=d=>[...songs,...drafts].some(x=>x.id!=d.id&&x.group==d.group&&norm(x.title)==norm(d.title));
-const flags=d=>[...issues(d),...(dupe(d)?['歌名重複']:[]),...(d.unsure?.length?[`${d.unsure.length} 個和弦落點要看`]:[])];
+const redo=d=>redone(d,songs.find(s=>s.id==d.id));
+const flags=d=>[...issues(d),...(oddLines(d.text).length?['有和弦行沒讀到']:[]),...(redo(d)?['原稿改過，和架上不同']:[]),...(dupe(d)?['歌名重複']:[]),...(d.unsure?.length?[`${d.unsure.length} 個和弦落點要看`]:[])];
 const stat=d=>!hasChords(d.text)?'缺和弦':d.ok?'已核對':'待核對';
 const ready=()=>drafts.filter(d=>stat(d)=='已核對');
 function left(cur){const D=sorted(drafts),N={};D.forEach(d=>N[stat(d)]=(N[stat(d)]||0)+1);if(filt&&!N[filt])filt='';const r=ready().length;
@@ -152,7 +154,7 @@ function relist(){const box=app.querySelector('.lt');if(!box||!['edit','draft'].
 function importer(){nv={back:'#',title:'匯入與編輯',q:view==importer.v&&nv.q?.id=='im'?nv.q:el(`<form id="im"><input id="lk" required aria-label="雲端連結" placeholder="貼上 Google 雲端的資料夾或文件連結"${st.demo?' value="試用模式會匯入三首範例"':''}><button class="main">匯入</button></form>`)};importer.v=view;shell();
  $('im').onsubmit=async e=>{e.preventDefault();if(runImport.busy)return;runImport.busy=true;const link=$('lk').value;let back='';const pr=t=>{imp=t;if($('pr')){$('pr').hidden=false;$('pr').innerHTML=t}};
   try{const drive=await st.drive();pr('讀取資料夾…');const r=await runImport({drive,link,save:st.saveDraft,known:id=>{const d=drafts.find(x=>x.id==id);return d?{...d,draft:true}:songs.find(x=>x.id==id)},progress:p=>pr(p.stage=='list'?`找到 ${p.n} 個檔案…`:`已讀 ${p.n} / ${p.of} 首`)});
-   pr([`新增 ${r.added} 首，更新 ${r.updated} 首，沒有變動 ${r.same} 首。`,r.ready&&`其中 ${r.ready} 首第一次匯入前已經對過原稿，可以直接上架。`,r.nochord&&`其中 ${r.nochord} 首沒有和弦。`,r.kept.length&&`你們改過所以沒有蓋掉：${r.kept.map(E).join('、')}。`,r.skip&&`「未編排譜」裡的 ${r.skip} 個檔案沒有匯入。`,r.other.length&&`不是 Google 文件，沒有匯入：${r.other.map(E).join('、')}。`,r.failed.length&&`沒讀到，再匯入一次就會補上：${r.failed.map(E).join('、')}。`].filter(Boolean).join('<br>'))}
+   pr([`新增 ${r.added} 首，更新 ${r.updated} 首，沒有變動 ${r.same} 首。`,r.ready&&`其中 ${r.ready} 首第一次匯入前已經對過原稿，可以直接上架。`,r.nochord&&`其中 ${r.nochord} 首沒有和弦。`,r.kept.length&&`你們改過所以沒有蓋掉：${r.kept.map(E).join('、')}。`,r.redo.length&&`<b>原稿改過，草稿照原稿重做了：${r.redo.map(E).join('、')}。</b>只在網站上改過的內容不會帶過去，上架前請打開看和架上哪裡不同。`,r.odd.length&&`<b>有和弦行沒讀到，變成歌詞了：${r.odd.map(E).join('、')}。</b>`,r.skip&&`「未編排譜」裡的 ${r.skip} 個檔案沒有匯入。`,r.other.length&&`不是 Google 文件，沒有匯入：${r.other.map(E).join('、')}。`,r.failed.length&&`沒讀到，再匯入一次就會補上：${r.failed.map(E).join('、')}。`].filter(Boolean).join('<br>'))}
   catch(e){console.error(e);if(e.why=='scope')st.dropToken?.();back=link;pr(e.message=='link'?'看不懂這個連結，請貼 Google 雲端的資料夾或文件連結。':e.message=='account'?'請選同一個 Google 帳號。':e.why=='api'?'Google Drive API 還沒啟用。啟用後等幾分鐘再匯入。':e.why=='scope'?'沒有拿到讀取雲端的權限。請再按一次匯入，並在 Google 視窗勾選「查看雲端硬碟檔案」。':e.why=='share'?`${E(me.email)} 打不開這個連結，請確認資料夾有共用給這個帳號。`:e.status==403?'Google 拒絕讀取這個資料夾（403），請把這個畫面截圖。':/popup/.test(e.code)?'Google 視窗被關掉了，請再按一次匯入。':'匯入沒有完成，請再試一次。')}
   finally{runImport.busy=false;if(view=='edit'){edit();if(back)$('lk').value=back}else relist()}}}
 function edit(){importer();app.innerHTML=`<main class="in two list"><div class="lt">${left()}</div><div class="rt none"><p>從左邊選一首歌來核對或修改。</p></div></main>`;bindLeft()}
@@ -162,12 +164,17 @@ function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d
  importer();nv.back=from==id&&live(id)?'#s/'+id:'#edit';nv.song=[w.title,keyOf(w.key,0)];shell();
  app.innerHTML=`<main class="in two"><div class="lt">${left(id)}</div><div class="rt"><div class="eh"><div class="st"><b class="k">${E(keyOf(w.key,0))}</b><h1>${E(w.title)}</h1></div><div class="bar"><span id="msg" role="status"></span>${home}${orig}<button id="rw" class="tx"></button><button id="ud" class="tx">復原</button><button id="rm" class="tx">刪除</button><button id="sv">儲存</button><button id="ok" class="main">核對完成</button></div></div>
  <div class="fr"><p id="fl"></p>${home}${orig}</div><div class="fields">${F.map(([k,l])=>`<label>${l}<input data-k="${k}" value="${E(w[k])}"${k=='group'||k=='album'?` list="l-${k}"`:''}></label>`).join('')}${['group','album'].map(k=>`<datalist id="l-${k}">${[...new Set([...songs,...drafts].map(s=>s[k]))].filter(Boolean).map(v=>`<option value="${E(v)}">`).join('')}</datalist>`).join('')}</div>
- <p class="note" id="tip"></p><div class="paper"><div id="sheet" class="ed"></div><textarea id="tx" hidden spellcheck="false" aria-label="歌譜文字"></textarea></div></div></main>`;bindLeft(id);
+ <div id="wn"></div><p class="note" id="tip"></p><div class="paper"><div id="sheet" class="ed"></div><textarea id="tx" hidden spellcheck="false" aria-label="歌譜文字"></textarea></div></div></main>`;bindLeft(id);
  const push=()=>{w.undo.push([w.text,[...w.unsure]]);w.dirty=true;w.ok=false};
  const draw=()=>{$('sheet').style.setProperty('--fs',fs+'px');$('sheet').hidden=w.raw;$('tx').hidden=!w.raw;if(w.raw&&$('tx').value!=w.text)$('tx').value=w.text;if(!w.raw)$('sheet').innerHTML=sheet(w,0,{unsure:new Set(w.unsure),pick:w.pick});
   $('rw').textContent=w.raw?'回到歌譜':'改文字';$('ud').disabled=!w.undo.length;$('msg').textContent=w.dirty?'有修改還沒儲存':'';
   $('tip').textContent=w.raw?'[C] 放在換和弦的字前面，# 開頭是段落名稱，| 是小節。':w.pick?'點要換和弦的字，和弦就會移過去。再點一次同一個和弦可以改名或刪除。':'點和弦再點字可以移動；直接點字可以加和弦。黃色底是落點剛好在兩個字中間，請對一下原稿。'+(innerWidth>=720&&$('sheet').querySelector('.au')?' ↳ 是網站自動分的行，原稿在同一行，不會改到存起來的歌詞。':'');
+  warn();
   const f=flags({...w,id});$('fl').innerHTML=f.map(x=>`<small class="w">${E(x)}</small>`).join(' ')+(swap()?' <button id="sw">對調 Key 和 BPM</button>':'');if($('sw'))$('sw').onclick=()=>{[w.key,w.bpm]=[w.bpm,w.key];w.dirty=true;w.ok=false;for(const k of['key','bpm'])app.querySelector(`[data-k=${k}]`).value=w[k];draw()}};
+ // what an import could not carry over; it follows the text while someone fixes it
+ const warn=()=>{const L=w.text.split('\n'),o=oddLines(w.text),r=redo(w),li=a=>`<ul class="wl">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`,v=r&&[...r.fields.map(f=>`${f.name}：${E(f.was)}`),...r.lines.map(E)];
+  const h=(r?`<div class="note"><p><b>原稿改過，這份草稿是照原稿重做的。</b>下面是架上有、這份沒有的內容。如果是之前在網站上改的，請補回來再上架。</p>${li(v.slice(0,6))}${v.length>6?`<details><summary>還有 ${v.length-6} 處</summary>${li(v.slice(6))}</details>`:''}</div>`:'')
+   +(o.length?`<div class="note"><p><b>這幾行像是和弦，但被當成歌詞了。</b>和弦行不能有 x2、N.C.、中文、小寫或全形字。請在 Google 文件改好再匯入，或按「改文字」刪掉這行，把和弦寫成 [G] 放在要換的字前面。</p>${li(o.map(i=>E(L[i])))}</div>`:'');if($('wn').dataset.h!=h){$('wn').dataset.h=h;$('wn').innerHTML=h}};
  const change=(l,f)=>{const L=w.text.split('\n'),o=parseLine(L[l]);push();f(o);o.c.sort((a,b)=>a[0]-b[0]);L[l]=joinLine(o);w.text=L.join('\n');w.unsure=w.unsure.filter(u=>+u.split(':')[0]!=l);w.pick=null;draw()};
  const name=async old=>{const r=await ask(`<label>和弦<input name="c" value="${E(old||'')}" autocomplete="off" autocapitalize="characters" placeholder="例如 G/B"></label><p class="err" hidden>看不懂這個和弦，請再檢查一次。</p><div class="acts">${old?'<button value="x">刪除</button>':''}<button value="" formnovalidate>取消</button><button class="main" value="y">確定</button></div>`,d=>{const i=d.querySelector('input'),y=d.querySelector('[value=y]');y.onclick=e=>{const v=i.value.trim();if(splitChords(v)?.length!==1){e.preventDefault();d.querySelector('.err').hidden=false}};i.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();y.click()}};setTimeout(()=>i.focus())});return r&&{del:r.v=='x',c:String(r.f.get('c')).trim()}};
  $('sheet').onclick=async e=>{const c=e.target.closest('.c');if(!c)return;const l=+c.dataset.l,p=+c.dataset.p,i=e.target.closest('i');
@@ -175,7 +182,7 @@ function draft(id){if(!work||work.id!=id){const d=drafts.find(x=>x.id==id);if(!d
    const j=+i.dataset.q,r=await name(parseLine(w.text.split('\n')[l]).c[j][1]);if(!r){w.pick=null;return draw()}return change(l,o=>r.del?o.c.splice(j,1):o.c[j][1]=r.c)}
   if(w.pick){const [pl,j]=w.pick.split(':').map(Number);if(pl!=l){say('和弦只能在同一行裡移動。');return}return change(l,o=>{const [x]=o.c.splice(j,1);o.c.push([p,x[1]])})}
   const r=await name();if(r&&r.c)change(l,o=>o.c.push([p,r.c]))};
- $('tx').oninput=e=>{if(!w.typing){w.typing=true;push()}w.text=e.target.value;w.unsure=[];w.dirty=true;w.ok=false;$('msg').textContent='有修改還沒儲存';$('ud').disabled=false};
+ $('tx').oninput=e=>{if(!w.typing){w.typing=true;push()}w.text=e.target.value;w.unsure=[];w.dirty=true;w.ok=false;warn();$('msg').textContent='有修改還沒儲存';$('ud').disabled=false};
  $('rw').onclick=()=>{w.raw=!w.raw;w.typing=false;w.pick=null;draw()};$('ud').onclick=()=>{const u=w.undo.pop();if(u){[w.text,w.unsure]=u;w.typing=false;w.dirty=true;w.pick=null;draw()}};
  app.querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{let v=i.value.trim();if(i.dataset.k=='yt')v=(v.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)||v.match(/^([\w-]{11})$/)||['',''])[1];w[i.dataset.k]=v;w.dirty=true;w.ok=false;draw()});
  const save=async(ok,force)=>{if(!w.title){say('請先填歌名。');return false}const {undo,dirty,raw,pick,typing,...d}=w;let r;try{r=await guard(()=>st.saveDraft({...d,group:d.group||'未分類',ok,edited:w.edited||w.dirty,unsure:ok?[]:d.unsure},force?{}:{base:w.at}))}
