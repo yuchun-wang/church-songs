@@ -12,7 +12,7 @@ async function cut(font,text){const r=await fetch('fonts/hb-subset.wasm');if(!r.
 export async function makePdf(songs,step=0,simp=false){const [{PDFDocument,StandardFonts,rgb},fk]=await Promise.all([import('pdf-lib'),import('@pdf-lib/fontkit')]);
  const d=await PDFDocument.create();d.registerFontkit(fk.default||fk);
  // the small font covers everyday characters; the full one is fetched only when a song needs a rarer one
- const text=songs.map(s=>s.title+s.group+s.album+s.time+s.bpm+s.text).join('')+' KeyBPM0123456789/#bm';
+ const text=songs.map(s=>s.title+(s.en||'')+s.group+s.album+s.time+s.bpm+s.text).join('')+' KeyBPM0123456789/#bm';
  const load=async n=>{const r=await fetch('fonts/'+n+'.ttf');if(!r.ok)throw Error('font');return new Uint8Array(await r.arrayBuffer())};
  const face=simp?'NotoSansSC':'NotoSansTC';let raw=await load(face+'-common');const small=(fk.default||fk).create(raw);
  if([...new Set(text)].some(c=>c.trim()&&!small.hasGlyphForCodePoint(c.codePointAt(0))))raw=await load(face);
@@ -26,7 +26,9 @@ export async function makePdf(songs,step=0,simp=false){const [{PDFDocument,Stand
       const at=[0,...breaks(t,max).map(i=>t[i].at)],parts=at.map((p,i)=>{const e=at[i+1]??Infinity;return{t:a.slice(p,e).join('').replace(/ +$/,x=>e==Infinity?x:''),c:o.c.filter(c=>c[0]>=p&&c[0]<e).map(c=>[c[0]-p,c[1]])}});
       for(const p of parts)R.push({h:z*(p.c.length?2.35:1.6),o:p,w:lay(p,step,k,bw,fw)})}}}return R};
   let z=14,R=rows(z);while(z>10&&(R.reduce((a,x)=>a+x.h,0)>842-150||R.some(x=>x.w?.w*z>WD)))R=rows(z-=.5);
-  let p=d.addPage([595,842]),y=842-62;p.drawText(s.title,{x:X0,y,size:22,font:F,color:ink});y-=20;
+  let p=d.addPage([595,842]),y=842-62;p.drawText(s.title,{x:X0,y,size:22,font:F,color:ink});
+  // English title on the same line, so the page fits as many lines as before; smaller when it is long
+  if(s.en){const x=X0+fw(s.title)*22+12,e=Math.min(13,(X0+WD-x)/fw(s.en));if(e>=8)p.drawText(s.en,{x,y,size:e,font:F,color:soft});else{y-=15;p.drawText(s.en,{x:X0,y,size:Math.min(12,WD/fw(s.en)),font:F,color:soft})}}y-=20;
   p.drawText([s.group,s.album,k&&'Key '+k,s.bpm&&'BPM '+s.bpm,s.time].filter(Boolean).join('   '),{x:X0,y,size:10,font:F,color:soft});y-=8;
   for(const x of R){if(y-x.h<40){p=d.addPage([595,842]);y=842-48}y-=x.h;
    if(x.n)p.drawText(x.n,{x:X0,y:y+z*.25,size:z*.8,font:F,color:soft});
