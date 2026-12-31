@@ -1,4 +1,5 @@
 import {parse,lay,keyOf,tr} from './sheet.js';
+import {breaks,pieces} from './flow.js';
 // Cut the 7 MB font down to the characters used; pdf-lib's own subsetting drops glyphs.
 async function cut(font,text){const r=await fetch('fonts/hb-subset.wasm');if(!r.ok)throw Error('wasm');
  const {instance:{exports:h}}=await WebAssembly.instantiate(await r.arrayBuffer());const p=h.malloc(font.length);new Uint8Array(h.memory.buffer).set(font,p);
@@ -21,12 +22,9 @@ export async function makePdf(songs,step=0,simp=false){const [{PDFDocument,Stand
  for(const s of songs){const k=keyOf(s.key,step),secs=parse(s.text);
   const rows=z=>{const R=[];for(const x of secs){if(x.n)R.push({h:z*2.1,n:x.n});for(const l of x.l){
     if(l.b)R.push({h:z*1.5,b:tr('| '+l.b.join(' | ')+' |',step,k)});
-    else{const parts=[];let cur={t:'',c:[]},off=0;const max=WD/z;// wrap at phrase gaps
-      const o={t:l.t,c:l.c||[]},toks=o.t.split(/(?<= )(?=\S)/);
-      for(const t of toks){const len=[...t].length,cs=o.c.filter(c=>c[0]>=off&&(c[0]<off+len||(t===toks.at(-1)&&c[0]>=off+len))).map(c=>[c[0]-off,c[1]]);
-       const base=[...cur.t].length,tryL={t:cur.t+t,c:[...cur.c,...cs.map(c=>[c[0]+base,c[1]])]};
-       if(cur.t&&lay(tryL,step,k,bw,fw).w>max){parts.push(cur);cur={t,c:cs}}else cur=tryL;off+=len}
-      parts.push(cur);for(const p of parts)R.push({h:z*(p.c.length?2.35:1.6),o:p,w:lay(p,step,k,bw,fw)})}}}return R};
+    else{const max=WD/z,o={t:l.t,c:l.c||[]},L=lay(o,step,k,bw,fw),t=pieces(L.g,fw),a=[...o.t];// wrap at phrase gaps, like the screen
+      const at=[0,...breaks(t,max).map(i=>t[i].at)],parts=at.map((p,i)=>{const e=at[i+1]??Infinity;return{t:a.slice(p,e).join('').replace(/ +$/,x=>e==Infinity?x:''),c:o.c.filter(c=>c[0]>=p&&c[0]<e).map(c=>[c[0]-p,c[1]])}});
+      for(const p of parts)R.push({h:z*(p.c.length?2.35:1.6),o:p,w:lay(p,step,k,bw,fw)})}}}return R};
   let z=14,R=rows(z);while(z>10&&(R.reduce((a,x)=>a+x.h,0)>842-150||R.some(x=>x.w?.w*z>WD)))R=rows(z-=.5);
   let p=d.addPage([595,842]),y=842-62;p.drawText(s.title,{x:X0,y,size:22,font:F,color:ink});y-=20;
   p.drawText([s.group,s.album,k&&'Key '+k,s.bpm&&'BPM '+s.bpm,s.time].filter(Boolean).join('   '),{x:X0,y,size:10,font:F,color:soft});y-=8;

@@ -1,5 +1,6 @@
 import cfg from '../public/config.js';
-import {E,sheet,keyOf,words,parseLine,joinLine,face} from './sheet.js';
+import {E,sheet,keyOf,words,parseLine,joinLine,face,space} from './sheet.js';
+import {flow,unflow} from './flow.js';
 import {issues,hasChords,splitChords} from './convert.js';
 import {demoStore} from './store-demo.js';
 import {runImport} from './drive.js';
@@ -98,15 +99,15 @@ function song(id,ev){const s=songs.find(x=>x.id==id);if(!s){view='none';app.inne
  <button class="tx" data-m="zm">字級</button><a class="btn main" href="#p/${E(id)}">演奏</a><button class="ic" data-m="mn" aria-label="更多">${DOTS}</button>
  <div id="zm" class="pop stay row2"><button id="sm" aria-label="縮小字">小一點</button><button id="lg" aria-label="放大字">大一點</button></div>
  <div id="mn" class="pop"><button id="dl">下載這首 PDF</button><button id="da">下載整張專輯 PDF</button><button id="prt">列印</button><button id="ch"></button>${can('editor')?'<hr><button id="ed">修改</button>':''}${can('admin')?'<button id="un">下架</button>':''}</div></div></div>`;
- const draw=()=>{const h=$('sheet');h.innerHTML=sheet(v,step,null,look(s)?new Set(s.unsure):null);h.style.setProperty('--fs',fs+'px');h.className=hide?'nc':'';/* a line too wide for the screen: set the song a little smaller */for(let z=fs;z>14&&h.scrollWidth>h.clientWidth+18;)h.style.setProperty('--fs',--z+'px');if(ok){$('ky').textContent=$('k2').textContent=keyOf(s.key,step);$('og').hidden=!(step%12);$('nk').textContent=step%12?zh('　原調 ')+keyOf(s.key,0):''}$('ch').textContent=zh(hide?'顯示和弦':'只看歌詞')};
+ const draw=()=>{const h=$('sheet');h.innerHTML=sheet(v,step,null,look(s)?new Set(s.unsure):null);h.style.setProperty('--fs',fs+'px');h.className=hide?'nc':'';/* a line too wide for the screen: set the song a little smaller */for(let z=fs;z>14&&h.scrollWidth>h.clientWidth+18;)h.style.setProperty('--fs',--z+'px');flow(h,space());if(ok){$('ky').textContent=$('k2').textContent=keyOf(s.key,step);$('og').hidden=!(step%12);$('nk').textContent=step%12?zh('　原調 ')+keyOf(s.key,0):''}$('ch').textContent=zh(hide?'顯示和弦':'只看歌詞')};
  const size=d=>{fs=Math.min(34,Math.max(14,fs+d));keep('fs',fs);draw()};
  if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()};$('og').onclick=()=>{step=0;draw()}}$('prt').onclick=()=>print();$('sm').onclick=()=>size(-2);$('lg').onclick=()=>size(2);$('ch').onclick=()=>{hide=!hide;draw()};
  $('dl').onclick=()=>down([s],s.title+(ok?' - '+keyOf(s.key,step):'')+'.pdf',step);$('da').onclick=()=>down(L,(s.album||s.group)+'.pdf',0);
  if($('ed'))$('ed').onclick=async()=>{await needDrafts();if(drafts.some(d=>d.id==id)||await guard(()=>st.saveDraft({...s,ok:false,edited:true})))location.hash='d/'+id};
  if($('un'))$('un').onclick=async()=>{if(await sure(`把「${s.title}」下架？內容會移到編輯頁，大家就看不到了。`,'下架')&&await guard(()=>st.unpublish(s))){say('已下架');location.hash=''}};draw()}
 // Printing shows the sheet as it is on screen (key, chords on or off), sized to fit one A4 page when it can.
-const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';return}
- let z=19;h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>900&&(z-=.5)>=13);h.style.width=''};
+const paper=on=>{const r=document.documentElement,h=$('sheet');if(on&&view!='song')return;r.classList.toggle('pr',on);if(!h)return;if(!on){h.style.setProperty('--fs',fs+'px');h.style.width='';flow(h,space());return}unflow(h);
+ let z=19;h.style.width='182mm';do h.style.setProperty('--fs',z+'px');while(h.offsetHeight>900&&(z-=.5)>=13);flow(h,space(),false);h.style.width=''};
 addEventListener('beforeprint',()=>paper(true));addEventListener('afterprint',()=>paper(false));
 
 // 演奏模式: only the sheet, as large as fits the screen, and the screen stays on
@@ -116,10 +117,12 @@ function stage(id){const s=songs.find(x=>x.id==id);if(!s)return song(id);nv={};c
  const over=()=>h.scrollWidth>h.clientWidth+2||h.scrollHeight>h.clientHeight+2,wraps=z=>[...h.querySelectorAll('.row')].some(r=>r.offsetHeight>z*3.6),set=(z,c)=>{h.classList.toggle('two2',c>1);h.style.setProperty('--fs',z+'px')};
  // one column or two, whichever lets the words be larger; phrases stay on one line while the words are still 24px or more
  const best=c=>{let z=44;set(z,c);while((over()||wraps(z))&&z>24)set(--z,c);while(over()&&z>19)set(--z,c);return over()?0:z};
- const fit=()=>{h.classList.remove('long');const W=h.clientWidth>=820,a=best(1),b=W?best(2):0,c=b>a||!a&&W?2:1,z=pz||Math.max(a,b)||19;set(z,c);if(over())h.classList.add('long');return z};
+ const fit=()=>{unflow(h);h.classList.remove('long');const W=h.clientWidth>=820,a=best(1),b=W?best(2):0,c=b>a||!a&&W?2:1,z=pz||Math.max(a,b)||19;set(z,c);if(over())h.classList.add('long');flow(h,space(),false);return z};
  const draw=()=>{h.innerHTML=sheet(v,step);h.className=hide?'nc':'';if(ok)$('k2').textContent=keyOf(s.key,step);stage.z=fit()};stage.fit=()=>{stage.z=fit()};
  const size=d=>{pz=Math.min(72,Math.max(16,(pz||stage.z)+d));draw()};$('sm').onclick=()=>size(-3);$('lg').onclick=()=>size(3);if(ok){$('dn').onclick=()=>{step--;draw()};$('up').onclick=()=>{step++;draw()}}draw();awake()}
-addEventListener('resize',()=>view=='stage'&&$('sheet')&&stage.fit?.());
+addEventListener('resize',()=>{if($('sheet'))view=='stage'?stage.fit?.():view=='song'&&flow($('sheet'),space())});
+// the lyric font arrives a little after the first view, and its spaces and Latin letters have other widths
+document.fonts?.addEventListener?.('loadingdone',()=>{if($('sheet')&&(view=='song'||view=='stage'))flow($('sheet'),space(),view=='song')});
 async function awake(){try{if(view=='stage'){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}else if(lock){lock.release();lock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>document.hidden||awake());
 async function down(L,name,n){L=L.map(shown);name=zh(name);say('正在產生 PDF…');try{const {makePdf}=await import('./pdf.js');const b=new Blob([await makePdf(L,n,simp)],{type:'application/pdf'});name=name.replace(/[\\/:*?"<>|#&']/g,' ');
